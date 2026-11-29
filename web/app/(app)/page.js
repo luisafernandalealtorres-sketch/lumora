@@ -29,7 +29,7 @@ export default async function Home() {
     habitos: supabase.from('habitos').select('*').eq('activo', true).order('creado_en'),
     registros_habitos: supabase.from('habito_registros').select('habito_id,fecha,valor').gte('fecha', desdeHabitos),
     agenda: supabase.from('agenda_hoy').select('*').in('fecha', [hoy, sumarDias(hoy, 1)]).order('inicio'),
-    agenda_fuentes: supabase.from('calendarios_fuente').select('calendario_id,nombre,frente_id,estado,ultima_sincronizacion,ultimo_error'),
+    agenda_fuentes: supabase.from('calendarios_fuente').select('calendario_id,nombre,frente_id,estado,cuenta_id,ultima_sincronizacion,ultimo_error'),
     // Correos no leídos de Gmail (solo lectura, sincronizados): remitente, asunto y fragmento. La tabla antigua `correos_hoy` ya no se lee.
     correos: supabase.from('correos_recientes').select('id,cuenta_id,remitente_nombre,remitente_correo,asunto,fragmento,recibido_en,frente_id').order('recibido_en', { ascending: false }).limit(50),
     correos_cuentas: supabase.from('google_cuentas').select('id,estado,scopes'),

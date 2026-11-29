@@ -2,6 +2,7 @@
 // aplica igual que en la app), quita los frentes excluidos y devuelve un resumen corto: lo que se devuelve viaja a Anthropic,
 // así que se limita en filas y en texto. Ninguna escribe nada. `proponer_recuerdo` solo PROPONE: no guarda.
 import { normalizarTareas, normalizarDudas, MAX_TAREAS } from './tareas.js';
+import { validarEvento, choques, calendariosEscribibles, MENSAJES_EVENTO } from '../domain/eventos.js';
 import { normalizarGastos, normalizarJornada, normalizarPlan, normalizarBiblioteca, idsValidos, MAX_GASTOS } from './acciones.js';
 import { estadoCorreos, correosVisibles } from '../domain/correos.js';
 import { resumenPendientes, prioridadesHoy, avanceMetas, resumenGastos } from '../domain/resumen.js';
@@ -146,6 +147,25 @@ export const HERRAMIENTAS = [
     strict: true,
   },
   {
+    name: 'proponer_evento',
+    description: 'Propone a Luisa agendar UN evento en su calendario de Google. NO lo crea: muestra una tarjeta que ella revisa (calendario, fecha, hora, duración) y aprueba; la tarjeta avisa si choca con algo de su agenda. Solo funciona si alguna cuenta tiene activado «agendar». No invita a nadie. Calcula la fecha con la fecha de hoy.',
+    input_schema: {
+      type: 'object',
+      properties: {
+        titulo: { type: 'string', description: 'Título corto, de 2 a 120 caracteres.' },
+        fecha: { type: 'string', description: 'AAAA-MM-DD, hoy o futura.' },
+        hora: { type: ['string', 'null'], description: 'Hora de inicio HH:MM en formato 24 h; null si es todo el día.' },
+        duracion_min: { type: ['number', 'null'], description: 'Duración en minutos (5 a 720); null para 60 o si es todo el día.' },
+        todo_el_dia: { type: 'boolean' },
+        descripcion: { type: ['string', 'null'], description: 'Nota opcional, hasta 500 caracteres.' },
+        frente: { type: ['string', 'null'], description: 'Área para elegir el calendario: tanku, ticketcode, personal, salud, familia u otros; null si no está claro.' },
+      },
+      required: ['titulo', 'fecha', 'hora', 'duracion_min', 'todo_el_dia', 'descripcion', 'frente'],
+      additionalProperties: false,
+    },
+    strict: true,
+  },
+  {
     name: 'consultar_gastos',
     description: 'Gasto de un mes: total, negocio contra personal, por categoría y los mayores gastos. Úsala para «¿cuánto he gastado?».',
     input_schema: {
@@ -263,6 +283,7 @@ export async function ejecutarHerramienta(nombre, entrada, ctx) {
       case 'proponer_tareas': return proponerTareas(e, ctx);
       case 'proponer_completar_pendientes': return await proponerCompletar(e, ctx);
       case 'proponer_gastos': return proponerGastos(e, ctx);
+      case 'proponer_evento': return await proponerEvento(e, ctx);
       case 'proponer_jornada': return proponerJornada(e, ctx);
       case 'proponer_plan_semana': return proponerPlan(e, ctx);
       case 'proponer_biblioteca': return proponerBiblioteca(e, ctx);
@@ -489,4 +510,21 @@ function proponerBiblioteca(e, ctx) {
   if (!item) return invalida('item_invalido', 'El título necesita de 2 a 200 caracteres.');
   ctx.emitir?.({ tipo: 'propuesta_biblioteca', item });
   return propuesta(null);
+}
+
+const FRENTES_AREA = ['tanku', 'ticketcode', 'personal', 'salud', 'familia', 'otros'];
+async function proponerEvento(e, ctx) {
+  const [fuentes, cuentas] = await Promise.all([
+    leer(ctx.supabase.from('calendarios_fuente').select('calendario_id,nombre,frente_id,estado,cuenta_id')),
+    leer(ctx.supabase.from('google_cuentas').select('id,estado,scopes')),
+  ]);
+  if (!calendariosEscribibles(fuentes, cuentas).length) return invalida('sin_permiso_agendar', 'Ninguna cuenta tiene activado «agendar»: hoy solo se leen los eventos. Dile a Luisa que lo active en Conexiones (botón «Activar agendar») o que lo cree en Google Calendar.');
+  const ahora = new Date(ctx.ahoraMs ?? Date.now()).toLocaleTimeString('en-GB', { timeZone: 'America/Bogota', hour: '2-digit', minute: '2-digit', hour12: false });
+  const v = validarEvento({ ...e, ahora }, { hoy: ctx.hoy });
+  if (!v.ok) return invalida('evento_invalido', MENSAJES_EVENTO[v.error]);
+  const delDia = await leer(ctx.supabase.from('agenda_hoy').select('inicio,fin,titulo').eq('fecha', v.evento.fecha).order('inicio'));
+  const cruces = choques(v.evento, delDia).map(x => ({ titulo: recortar(x.titulo, 80), inicio: x.inicio }));
+  const frente = FRENTES_AREA.includes(e.frente) ? e.frente : null;
+  ctx.emitir?.({ tipo: 'propuesta_evento', evento: v.evento, frente, choques: cruces });
+  return propuesta(null, { fecha: v.evento.fecha, ...(cruces.length ? { se_cruza_con: cruces.map(x => x.titulo) } : {}) });
 }

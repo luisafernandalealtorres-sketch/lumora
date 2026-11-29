@@ -7,6 +7,7 @@ import { esNegocio } from '@/lib/format';
 import { FUENTES_HOME, estadoFuente } from '@/lib/domain/fuentes';
 import { estadoAgenda, haceCuanto, eventosDeHoy } from '@/lib/domain/agenda';
 import { estadoCorreos } from '@/lib/domain/correos';
+import { calendariosEscribibles } from '@/lib/domain/eventos';
 import { sumarDias } from '@/lib/domain/fechas';
 import { resumenPendientes, prioridadesHoy, avanceMetas, resumenGastos, resumenJornada, resumenHabitosSalud, recurrentesProximos } from '@/lib/domain/resumen';
 import { mapaFrentes } from '@/lib/domain/mapaFrentes';
@@ -105,7 +106,7 @@ export default function HomeApp({ datos, errores, frentes }) {
         <div className={estilos.aPulso}><BloqueLifePulse f3={f3} /></div>
         <div className={estilos.aProximas}><ProximasAcciones alertas={alertas} /></div>
         <div className={`${estilos.aAgenda} ${estilos.colAgenda}`}>
-          <AgendaHoy hoy={eventosDeHoy(agendaHoy)} manana={agendaManana} info={infoAgenda} nota={notaAgenda} filtro={filtro.activo ? { nombre: nombreFiltro, ocultos: filtro.ocultos.agenda } : null} />
+          <AgendaHoy hoy={eventosDeHoy(agendaHoy)} manana={agendaManana} info={infoAgenda} nota={notaAgenda} calendarios={calendariosEscribibles(datos.agendaFuentes, datos.correosCuentas)} agendaTodos={datos.agenda ?? []} filtro={filtro.activo ? { nombre: nombreFiltro, ocultos: filtro.ocultos.agenda } : null} />
           <CorreosHoy correos={d.correos ?? []} info={infoCorreos} nota={notaCorreos} ahoraMs={ahoraMs} filtro={filtro.activo ? { nombre: nombreFiltro, ocultos: filtro.ocultos.correos } : null} />
         </div>
         <div className={estilos.aHoy}>

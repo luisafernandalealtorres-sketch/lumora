@@ -11,7 +11,7 @@ export default function Privacidad() {
   return (
     <main style={ESTILO}>
       <h1>Política de privacidad</h1>
-      <p className="sub">Cerebro de Lu · Última actualización: 29 de noviembre de 2026</p>
+      <p className="sub">Cerebro de Lu · Última actualización: 30 de noviembre de 2026</p>
 
       <h2>Qué es esta aplicación</h2>
       <p>
@@ -25,7 +25,7 @@ export default function Privacidad() {
         <li>
           <b>Google Calendar (solo lectura):</b> cuando se conecta una cuenta de Google, la aplicación lee los eventos de los calendarios
           elegidos para mostrar la agenda de hoy y de mañana. Guarda únicamente el título, la hora de inicio y fin y un detalle corto de cada evento.
-          No guarda la lista de invitados, enlaces de reunión ni archivos adjuntos, y no crea, cambia ni borra eventos.
+          No guarda la lista de invitados, enlaces de reunión ni archivos adjuntos. Por defecto no crea, cambia ni borra eventos. Si la persona activa «agendar» en una cuenta, la aplicación también puede crear eventos nuevos en sus calendarios, solo los que la propia persona aprueba, sin invitar a nadie ni enviar correos; nunca mueve ni borra eventos existentes.
         </li>
         <li>
           <b>Gmail (solo lectura, opcional por cuenta):</b> si la persona activa los correos de una cuenta, la aplicación lee los correos no leídos de la
@@ -49,7 +49,7 @@ export default function Privacidad() {
         los fragmentos de información necesarios para responderla: por ejemplo pendientes, agenda, gastos, notas y, en el caso de los correos, remitente,
         asunto y fragmento. Anthropic los procesa para generar la respuesta; según las condiciones de su API, no los usa para entrenar sus modelos.
         Hay temas que se dejan fuera del asistente a propósito y nunca se envían. El asistente solo lee y propone: cualquier cambio (crear o marcar como
-        hechos los pendientes, registrar gastos, guardar la jornada, el plan de la semana, algo en la Biblioteca o un recuerdo) lo revisa y aprueba la persona
+        hechos los pendientes, registrar gastos, agendar un evento, guardar la jornada, el plan de la semana, algo en la Biblioteca o un recuerdo) lo revisa y aprueba la persona
         antes de hacerse. La conversación no se guarda. Si la persona usa el dictado por voz, el audio lo procesa el servicio de reconocimiento de voz del propio
         navegador (en Chrome, el de Google); la aplicación no recibe ni guarda el audio, solo el texto que el navegador devuelve.
       </p>

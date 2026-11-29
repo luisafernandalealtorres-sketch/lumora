@@ -7,7 +7,8 @@ import { createClient } from '@/lib/supabase/client';
 import { filasParaCrear, PRIORIDADES, MAX_TEXTO_TAREA } from '@/lib/asistente/tareas';
 import { migas } from '@/lib/domain/navegacion';
 import { claseReconocimiento, IDIOMA_DICTADO, unirDictado, textoDeResultados, mensajeErrorDictado } from '@/lib/domain/dictado';
-import { TarjetaCompletar, TarjetaGastos, TarjetaJornada, TarjetaPlan, TarjetaBiblioteca } from './TarjetasLu';
+import { calendariosEscribibles } from '@/lib/domain/eventos';
+import { TarjetaCompletar, TarjetaGastos, TarjetaJornada, TarjetaPlan, TarjetaBiblioteca, TarjetaEvento } from './TarjetasLu';
 import { nombreFrenteActivo } from '@/lib/domain/frenteActivo';
 import {
   estadoAsistente, puedeEnviar, FUTURO_ASISTENTE, leerEventos, mensajeDeError, estadoDeError, textoConsulta, textoPresupuesto, bloquesDeTexto,
@@ -43,6 +44,8 @@ export default function AssistantDrawer() {
   const [frentes, setFrentes] = useState([]);            // { slug, nombre } para asignar
   const [errorTareas, setErrorTareas] = useState('');
   const [creadas, setCreadas] = useState('');
+  const [calendarios, setCalendarios] = useState([]);    // calendarios donde se puede agendar (cuentas con «agendar» activado)
+  const [agendaSemana, setAgendaSemana] = useState([]);    // eventos de la semana, para avisar cruces al agendar
   const [acciones, setAcciones] = useState([]);          // otras propuestas de Lu (completar, gastos, jornada, plan, biblioteca), pendientes de tu decisión
   const reco = useRef(null);
   const [hayVoz, setHayVoz] = useState(false);           // el navegador tiene dictado por voz
@@ -87,7 +90,13 @@ export default function AssistantDrawer() {
   useEffect(() => { if (asistenteAbierto) cargarMemoria(); }, [asistenteAbierto, cargarMemoria]);
   useEffect(() => {
     if (!asistenteAbierto) return;
-    createClient().from('frentes').select('slug,nombre,archivado').then(({ data }) => setFrentes((data ?? []).filter(f => !f.archivado)));
+    const supabase = createClient();
+    supabase.from('frentes').select('slug,nombre,archivado').then(({ data }) => setFrentes((data ?? []).filter(f => !f.archivado)));
+    Promise.all([
+      supabase.from('calendarios_fuente').select('calendario_id,nombre,frente_id,estado,cuenta_id'),
+      supabase.from('google_cuentas').select('id,estado,scopes'),
+      supabase.from('agenda_hoy').select('fecha,inicio,fin,titulo').gte('fecha', new Date().toLocaleDateString('en-CA', { timeZone: 'America/Bogota' })).order('inicio'),
+    ]).then(([f, c, a]) => { setCalendarios(calendariosEscribibles(f.data, c.data)); setAgendaSemana(a.data ?? []); });
   }, [asistenteAbierto]);
 
   useEffect(() => { fin.current?.scrollIntoView?.({ block: 'end' }); }, [mensajes, propuestas, consulta, error]);
@@ -125,7 +134,7 @@ export default function AssistantDrawer() {
           else if (ev.tipo === 'texto' && typeof ev.delta === 'string') { huboTexto = true; setConsulta(''); setMensajes(m => m.map((x, i) => (i === m.length - 1 ? { ...x, content: x.content + ev.delta } : x))); }
           else if (ev.tipo === 'propuesta_memoria' && typeof ev.texto === 'string') setPropuestas(p => [...p, { id: `${Date.now()}-${p.length}`, texto: ev.texto, estado: 'pendiente' }]);
           else if (ev.tipo === 'propuesta_tareas' && Array.isArray(ev.tareas)) setTarjetas(t => [...t, { id: `${Date.now()}-${t.length}`, dudas: Array.isArray(ev.dudas) ? ev.dudas : [], items: ev.tareas.map((x, i) => ({ k: i, incluir: true, texto: x.texto, frente: x.frente ?? '', fecha_limite: x.fecha_limite ?? '', prioridad: x.prioridad })) }]);
-          else if (['propuesta_completar', 'propuesta_gastos', 'propuesta_jornada', 'propuesta_plan', 'propuesta_biblioteca'].includes(ev.tipo)) setAcciones(a => [...a, { id: `${Date.now()}-${a.length}`, tipo: ev.tipo, propuesta: ev }]);
+          else if (['propuesta_completar', 'propuesta_gastos', 'propuesta_jornada', 'propuesta_plan', 'propuesta_biblioteca', 'propuesta_evento'].includes(ev.tipo)) setAcciones(a => [...a, { id: `${Date.now()}-${a.length}`, tipo: ev.tipo, propuesta: ev }]);
           else if (ev.tipo === 'rechazo') setError('No puedo ayudar con eso.');
           else if (ev.tipo === 'cortada') setError('La respuesta quedó incompleta. Pídeme que continúe o hazme la pregunta más corta.');
           else if (ev.tipo === 'aviso' && ev.codigo === 'uso_no_registrado') setAviso('No pude registrar el costo de esta respuesta.');
@@ -314,6 +323,7 @@ export default function AssistantDrawer() {
             if (a.tipo === 'propuesta_gastos') return <TarjetaGastos {...comunes} frentes={frentes} />;
             if (a.tipo === 'propuesta_jornada') return <TarjetaJornada {...comunes} />;
             if (a.tipo === 'propuesta_plan') return <TarjetaPlan {...comunes} />;
+            if (a.tipo === 'propuesta_evento') return <TarjetaEvento {...comunes} calendarios={calendarios} agenda={agendaSemana} />;
             return <TarjetaBiblioteca {...comunes} />;
           })}
           {errorTareas && <p className={estilos.error} role="alert">{errorTareas}</p>}

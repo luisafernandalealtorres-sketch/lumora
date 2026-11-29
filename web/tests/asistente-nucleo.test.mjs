@@ -115,7 +115,7 @@ const ctxDe = (tablas, extra = {}) => ({
 const json = r => JSON.parse(r.contenido);
 
 test('cada herramienta es estricta y no admite campos de más', () => {
-  assert.equal(NOMBRES_HERRAMIENTAS.length, 15);
+  assert.equal(NOMBRES_HERRAMIENTAS.length, 16);
   for (const h of HERRAMIENTAS) {
     assert.equal(h.strict, true, h.name);
     assert.equal(h.input_schema.additionalProperties, false, h.name);
@@ -403,7 +403,7 @@ test('el bucle no modifica el historial recibido y envía el modelo, el sistema 
   assert.equal(entrada.length, 1);
   const p = cliente.llamadas[0];
   assert.equal(p.model, 'claude-haiku-5-5');
-  assert.equal(p.tools.length, 15);
+  assert.equal(p.tools.length, 16);
   assert.deepEqual(p.output_config, { effort: 'low' });
   assert.equal(p.tool_choice, undefined, 'nunca se fuerza una herramienta');
   assert.ok(!('temperature' in p) && !('top_p' in p) && !('thinking' in p));

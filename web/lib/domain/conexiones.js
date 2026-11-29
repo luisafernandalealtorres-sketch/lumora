@@ -6,9 +6,27 @@
 
 export const SCOPE_EVENTOS = 'https://www.googleapis.com/auth/calendar.events.readonly';
 export const SCOPE_CORREO = 'https://www.googleapis.com/auth/gmail.readonly';
+export const SCOPE_AGENDAR = 'https://www.googleapis.com/auth/calendar.events';
 export const SCOPES_CONEXION = ['openid', 'email', SCOPE_EVENTOS];
-/** Con los correos activados se pide, además, la lectura de Gmail (opcional por cuenta). */
-export const scopesDeConexion = (correo = false) => (correo ? [...SCOPES_CONEXION, SCOPE_CORREO] : [...SCOPES_CONEXION]);
+/**
+ * Permisos que se piden al conectar una cuenta. Cada capacidad es opcional y por cuenta: con `correo` se pide además la lectura de Gmail;
+ * con `agendar` el permiso de crear eventos (que ya incluye leerlos, así que reemplaza al de solo lectura).
+ * Quien reconecta una cuenta debe volver a pedir TODO lo que ya tenía, porque cada conexión reemplaza los permisos anteriores.
+ */
+export function scopesDeConexion({ correo = false, agendar = false } = {}) {
+  const base = agendar ? ['openid', 'email', SCOPE_AGENDAR] : [...SCOPES_CONEXION];
+  return correo ? [...base, SCOPE_CORREO] : base;
+}
+
+/** Dirección interna para (re)conectar una cuenta conservando lo que ya tenía y sumando lo que se pide. */
+export function enlaceConectar(email, { correo = false, agendar = false } = {}) {
+  const p = new URLSearchParams();
+  if (email) p.set('cuenta', email);
+  if (correo) p.set('correo', '1');
+  if (agendar) p.set('agendar', '1');
+  const s = p.toString();
+  return s ? `/api/google/conectar?${s}` : '/api/google/conectar';
+}
 
 // Resultado del retorno de Google (parámetro ?google=...). Un código desconocido no se muestra.
 const MENSAJES = {
@@ -51,12 +69,12 @@ export function cuentasConEstado({ cuentas, fuentes, correos = [] }) {
   const porEmail = new Map();
   for (const c of cuentas ?? []) {
     porEmail.set(norm(c.email), { email: norm(c.email), estado: c.estado === 'activa' ? 'conectada' : c.estado, cuentaId: c.id, conectadaEn: c.conectada_en ?? null, error: c.ultimo_error ?? null, calendarios: [],
-      correo: estadoCorreo(c, correos) });
+      correo: estadoCorreo(c, correos), agendar: { activo: Array.isArray(c.scopes) && c.scopes.includes(SCOPE_AGENDAR) } });
   }
   for (const f of fuentes ?? []) {
     const email = norm(f.cuenta);
     if (!email) continue;
-    if (!porEmail.has(email)) porEmail.set(email, { email, estado: 'sin_conectar', cuentaId: null, conectadaEn: null, error: null, calendarios: [], correo: { activo: false, ultimaSincronizacion: null, error: null } });
+    if (!porEmail.has(email)) porEmail.set(email, { email, estado: 'sin_conectar', cuentaId: null, conectadaEn: null, error: null, calendarios: [], correo: { activo: false, ultimaSincronizacion: null, error: null }, agendar: { activo: false } });
     porEmail.get(email).calendarios.push({
       id: f.calendario_id, nombre: f.nombre, frente: f.frente_id ?? null, estado: f.estado,
       ultimaSincronizacion: f.ultima_sincronizacion ?? null, error: f.ultimo_error ?? null,
@@ -76,12 +94,12 @@ export function pistaDeCuenta(valor) {
  * Dirección de Google para iniciar la conexión. `nonce` es el código de un solo uso que creó la base para esta sesión.
  * Pide solo lectura de eventos y el correo de la cuenta (y, si `correo` es true, la lectura de Gmail); `access_type=offline` + `prompt=consent` garantizan un permiso duradero.
  */
-export function urlAutorizacionGoogle({ clientId, supabaseUrl, nonce, pista = null, correo = false }) {
+export function urlAutorizacionGoogle({ clientId, supabaseUrl, nonce, pista = null, correo = false, agendar = false }) {
   const params = {
     client_id: clientId,
     redirect_uri: `${String(supabaseUrl).replace(/\/+$/, '')}/functions/v1/google-oauth`,
     response_type: 'code',
-    scope: scopesDeConexion(correo === true).join(' '),
+    scope: scopesDeConexion({ correo: correo === true, agendar: agendar === true }).join(' '),
     access_type: 'offline',
     prompt: 'consent',
     include_granted_scopes: 'false',

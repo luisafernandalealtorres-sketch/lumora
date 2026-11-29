@@ -6,6 +6,7 @@ import { createClient } from 'jsr:@supabase/supabase-js@2';
 
 const APP_URL = Deno.env.get('APP_URL') ?? 'https://lumora.synergiapps.co';
 const SCOPE_EVENTOS = 'https://www.googleapis.com/auth/calendar.events.readonly';
+const SCOPE_AGENDAR = 'https://www.googleapis.com/auth/calendar.events';   // permiso opcional de crear eventos (incluye leerlos)
 
 function volver(estado: string): Response {
   return new Response(null, { status: 302, headers: { Location: `${APP_URL}/conexiones?google=${estado}` } });
@@ -46,7 +47,7 @@ Deno.serve(async (req: Request) => {
 
   // 3) Exigir el permiso de lectura de eventos y un token de actualización (sin él no se puede sincronizar).
   const scopes = String(tokens.scope ?? '').split(' ').filter(Boolean);
-  if (!scopes.includes(SCOPE_EVENTOS)) return volver('permiso_incompleto');
+  if (!scopes.includes(SCOPE_EVENTOS) && !scopes.includes(SCOPE_AGENDAR)) return volver('permiso_incompleto');
   if (!tokens.refresh_token) return volver('sin_token');
 
   // 4) Saber con qué cuenta se conectó.

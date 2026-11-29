@@ -49,8 +49,8 @@ test('la lista muestra los más recientes primero, limitada, con cuántos quedar
 });
 
 test('Conexiones: el permiso de Gmail es opcional por cuenta y se pide solo si se activa', () => {
-  assert.ok(!scopesDeConexion(false).includes(SCOPE_CORREO));
-  assert.ok(scopesDeConexion(true).includes(SCOPE_CORREO) && scopesDeConexion(true).includes(SCOPE_EVENTOS));
+  assert.ok(!scopesDeConexion().includes(SCOPE_CORREO));
+  assert.ok(scopesDeConexion({ correo: true }).includes(SCOPE_CORREO) && scopesDeConexion({ correo: true }).includes(SCOPE_EVENTOS));
   const base = { clientId: 'id', supabaseUrl: 'https://x.supabase.co', nonce: 'n' };
   assert.ok(!new URL(urlAutorizacionGoogle(base)).searchParams.get('scope').includes('gmail'));
   assert.ok(new URL(urlAutorizacionGoogle({ ...base, correo: true })).searchParams.get('scope').includes(SCOPE_CORREO));

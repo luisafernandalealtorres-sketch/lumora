@@ -6,7 +6,7 @@ import Pantalla from '@/components/ui/Pantalla';
 import Card from '@/components/ui/Card';
 import Chip from '@/components/ui/Chip';
 import Icon from '@/components/ui/Icon';
-import { cuentasConEstado, mensajeGoogle } from '@/lib/domain/conexiones';
+import { cuentasConEstado, mensajeGoogle, enlaceConectar } from '@/lib/domain/conexiones';
 import { haceCuanto } from '@/lib/domain/agenda';
 import estilos from './Conexiones.module.css';
 
@@ -88,7 +88,22 @@ export default function ConexionesPanel({ cuentas, fuentes, correos = [], result
                         : c.correo.ultimaSincronizacion ? `sincronizado ${haceCuanto(c.correo.ultimaSincronizacion, ahoraMs)}` : 'sin sincronizar todavía'}
                     </span>
                     {!c.correo.activo && (
-                      <a className={estilos.boton} href={`/api/google/conectar?cuenta=${encodeURIComponent(c.email)}&correo=1`}>Activar correos</a>
+                      <a className={estilos.boton} href={enlaceConectar(c.email, { correo: true, agendar: c.agendar.activo })}>Activar correos</a>
+                    )}
+                  </div>
+                )}
+
+                {c.estado === 'conectada' && (
+                  <div className={estilos.correo2}>
+                    <span className={estilos.nombre}>Agendar</span>
+                    {c.agendar.activo
+                      ? <Chip tono="exito" tamano="sm">Activado</Chip>
+                      : <Chip tono="neutro" tamano="sm">Sin activar</Chip>}
+                    <span className={estilos.sub}>
+                      {c.agendar.activo ? 'Puedes crear eventos en los calendarios de esta cuenta desde Home y con Lu.' : 'Hoy solo se leen los eventos: no se puede crear ninguno en esta cuenta.'}
+                    </span>
+                    {!c.agendar.activo && (
+                      <a className={estilos.boton} href={enlaceConectar(c.email, { correo: c.correo.activo, agendar: true })}>Activar agendar</a>
                     )}
                   </div>
                 )}
@@ -104,7 +119,7 @@ export default function ConexionesPanel({ cuentas, fuentes, correos = [], result
                 ) : (
                   <div className={estilos.acciones}>
                     {c.estado !== 'conectada' && (
-                      <a className={`${estilos.boton} ${estilos.primario}`} href={`/api/google/conectar?cuenta=${encodeURIComponent(c.email)}`}>
+                      <a className={`${estilos.boton} ${estilos.primario}`} href={enlaceConectar(c.email, { correo: c.correo.activo, agendar: c.agendar.activo })}>
                         {c.estado === 'sin_conectar' ? 'Conectar' : 'Volver a conectar'}
                       </a>
                     )}
@@ -122,7 +137,7 @@ export default function ConexionesPanel({ cuentas, fuentes, correos = [], result
       <Card as="section" id="sobre-permisos" className={estilos.bloque} titulo="Qué permiso se pide" icono="info">
         <p className={estilos.sub}>
           Solo lectura de los eventos de tus calendarios, y el correo de la cuenta para identificarla. La app no crea, cambia ni borra eventos
-          ni guarda invitados ni enlaces de reunión. Si activas los correos de una cuenta, se pide además la lectura de Gmail: la app guarda solo remitente, asunto
+          ni guarda invitados ni enlaces de reunión. Si activas «agendar» en una cuenta, se pide además el permiso de crear eventos en sus calendarios: la app solo crea los que tú apruebas, sin invitar a nadie, y no mueve ni borra eventos. Si activas los correos de una cuenta, se pide además la lectura de Gmail: la app guarda solo remitente, asunto
           y un fragmento de los no leídos de la bandeja de entrada de los últimos 7 días, nunca el cuerpo ni adjuntos, y no responde, archiva ni borra nada. Los permisos se guardan cifrados.
           Puedes retirarlo en cualquier momento en{' '}
           <a href="https://myaccount.google.com/permissions" target="_blank" rel="noopener noreferrer">myaccount.google.com/permissions</a>.

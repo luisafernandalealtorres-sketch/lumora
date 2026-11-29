@@ -3,6 +3,7 @@ import { useState } from 'react';
 import { createClient } from '@/lib/supabase/client';
 import { hoyBogota, CATEGORIAS } from '@/lib/format';
 import { filasGastos, normalizarJornada, normalizarPlan, normalizarBiblioteca, etiquetasDe, TIPOS_BIBLIOTECA } from '@/lib/asistente/acciones';
+import NuevoEvento from '@/components/home/NuevoEvento';
 import estilos from './AssistantDrawer.module.css';
 
 // Tarjetas de aprobación de Lu. Cada una muestra lo que Lu PROPONE, deja editarlo y solo guarda cuando Luisa pulsa el botón principal.
@@ -201,6 +202,18 @@ export function TarjetaBiblioteca({ propuesta, onListo, onDescartar }) {
         <textarea className={estilos.campoMini} rows={5} maxLength={1200} value={f.resumen} aria-label="Resumen" onChange={e => setF({ ...f, resumen: e.target.value })} />
         <input className={estilos.campoMini} type="text" value={f.etiquetas} placeholder="Etiquetas separadas por coma" aria-label="Etiquetas" onChange={e => setF({ ...f, etiquetas: e.target.value })} />
       </div>
+    </Marco>
+  );
+}
+
+// ---------------------------------------------------------------- Agendar un evento
+// Reutiliza el formulario de Home: Lu lo deja relleno; Luisa elige el calendario, ajusta y pulsa «Crear evento». Avisa si se cruza con algo.
+export function TarjetaEvento({ propuesta, calendarios, agenda, onListo, onDescartar }) {
+  const e = propuesta.evento;
+  return (
+    <Marco titulo="¿Agendo este evento?" acciones={null}>
+      {propuesta.choques?.length > 0 && <p className={estilos.aviso}>Lu vio que se cruza con: {propuesta.choques.map(c => c.titulo).join(', ')}.</p>}
+      <NuevoEvento calendarios={calendarios} agenda={agenda} inicial={{ ...e, frente: propuesta.frente }} onCerrar={onDescartar} onCreado={m => onListo(m)} />
     </Marco>
   );
 }

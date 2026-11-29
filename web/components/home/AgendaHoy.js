@@ -1,7 +1,10 @@
+'use client';
+import { useState } from 'react';
 import Card from '@/components/ui/Card';
 import Chip from '@/components/ui/Chip';
 import { esTodoElDia } from '@/lib/domain/agenda';
 import BloqueEstado from './BloqueEstado';
+import NuevoEvento from './NuevoEvento';
 import estilos from './Home.module.css';
 
 const hora = iso => new Date(iso).toLocaleTimeString('es-CO', { hour: 'numeric', minute: '2-digit', timeZone: 'America/Bogota' });
@@ -26,11 +29,16 @@ function Eventos({ eventos }) {
 // Agenda de hoy: tarjeta propia, solo agenda. Los estados son honestos (ver lib/domain/agenda.js):
 // con datos, día libre real, desactualizada, no conectada o error. «Mañana» es plegable.
 //   hoy / manana: eventos ya ordenados · info: resultado de estadoAgenda · nota: texto de sincronización
-export default function AgendaHoy({ hoy, manana, info, nota, filtro = null }) {
+export default function AgendaHoy({ hoy, manana, info, nota, filtro = null, calendarios = [], agendaTodos = [] }) {
   const n = hoy.length;
+  const [creando, setCreando] = useState(false);
   return (
     <Card as="section" id="home-agenda" titulo="Agenda de hoy" icono="calendar" className={estilos.bloque}
-      accion={info.estado === 'datos' ? <Chip tono="neutro" tamano="sm">{n} {n === 1 ? 'evento' : 'eventos'}</Chip> : null}>
+      accion={<>
+        {info.estado === 'datos' ? <Chip tono="neutro" tamano="sm">{n} {n === 1 ? 'evento' : 'eventos'}</Chip> : null}
+        {!creando && <button type="button" className={estilos.enlaceBoton} onClick={() => setCreando(true)}>+ Nuevo evento</button>}
+      </>}>
+      {creando && <NuevoEvento calendarios={calendarios} agenda={agendaTodos} onCerrar={() => setCreando(false)} />}
       {info.estado === 'error' ? <BloqueEstado estado="error_lectura" detalle="No se pudo leer la agenda." />
         : info.estado === 'no_conectada' ? <BloqueEstado estado="no_conectada" detalle="Ningún calendario se ha sincronizado todavía. Esto no significa que no tengas eventos." />
         : info.estado === 'desactualizada' ? <BloqueEstado estado="no_conectada" detalle="La última sincronización es vieja, así que no sabemos si hoy tienes eventos." />
