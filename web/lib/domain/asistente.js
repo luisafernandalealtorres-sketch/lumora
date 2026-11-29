@@ -41,6 +41,7 @@ export const MENSAJES_ERROR = {
   credenciales: 'La clave de la IA no fue aceptada. Hay que revisarla en el servidor.',
   limite: 'La IA está recibiendo muchas peticiones. Intenta en un minuto.',
   solicitud: 'No pude procesar ese mensaje. Intenta con otro.',
+  imagen: 'No pude usar esa foto. Prueba con otra (JPG, PNG o WEBP) o hazle zoom al recibo.',
   servicio: 'El servicio de la IA tuvo un problema. Intenta de nuevo.',
   conexion: 'Se cortó la conexión. Intenta de nuevo.',
   interno: 'Algo falló de mi lado. Intenta de nuevo.',

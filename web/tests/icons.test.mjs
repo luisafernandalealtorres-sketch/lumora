@@ -6,9 +6,9 @@ import { ICONOS, NOMBRES_ICONOS } from '../components/ui/icons.js';
 
 const REQUERIDOS = ['home', 'chart', 'target', 'wallet', 'heart', 'book', 'library', 'layers', 'search', 'bell', 'plus', 'check',
   'chevronDown', 'chevronRight', 'arrowRight', 'sparkles', 'bolt', 'calendar', 'mail', 'sliders', 'sun', 'moon', 'monitor', 'x',
-  'alert', 'trendUp', 'trendDown', 'info', 'flame', 'user', 'users', 'briefcase', 'more', 'clock', 'mic'];
+  'alert', 'trendUp', 'trendDown', 'info', 'flame', 'user', 'users', 'briefcase', 'more', 'clock', 'mic', 'camera'];
 
-test('incluye los 35 iconos (los 34 del plan y el micrófono del dictado)', () => {
+test('incluye los 36 iconos (los 34 del plan, el micrófono del dictado y la cámara de las fotos)', () => {
   for (const n of REQUERIDOS) assert.ok(n in ICONOS, `falta el icono "${n}"`);
   assert.equal(NOMBRES_ICONOS.length, REQUERIDOS.length, 'hay iconos de más o de menos');
 });

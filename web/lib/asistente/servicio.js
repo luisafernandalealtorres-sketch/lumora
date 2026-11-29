@@ -5,6 +5,7 @@ import { conversar } from './bucle.js';
 import { HERRAMIENTAS, ejecutarHerramienta } from './herramientas.js';
 import { construirSistema } from './prompt.js';
 import { frentesExcluidos, frentePermitido } from './privacidad.js';
+import { conImagenes } from './imagenes.js';
 import { costoUsd, estadoPresupuesto, parametrosDelModelo, MODELO_POR_DEFECTO } from './costo.js';
 
 export const LIMITE_HISTORIAL = 20;      // mensajes que se envían como contexto de la conversación
@@ -42,12 +43,13 @@ const hoyBogota = ahora => new Date(ahora).toLocaleDateString('en-CA', { timeZon
  * @param {object|null} p.cliente  Cliente de Anthropic; null si no hay clave configurada
  * @param {object} p.entorno    { modelo, topeUsd, esfuerzo, frentesExcluidos }
  * @param {Array}  p.mensajes   Historial validado
+ * @param {Array}  [p.imagenes] Fotos ya validadas ({ media_type, data }); van solo en el último mensaje y no se guardan
  * @param {object} p.contexto   { ruta, frente }
  * @param {number} p.ahora
  * @param {Function} p.emitir
  * @returns {Promise<{ ok: boolean, codigo?: string, costoUsd?: number }>}
  */
-export async function atender({ supabase, cliente, entorno = {}, mensajes, contexto = {}, ahora, emitir }) {
+export async function atender({ supabase, cliente, entorno = {}, mensajes, contexto = {}, ahora, emitir, imagenes = [] }) {
   if (!cliente) return { ok: false, codigo: 'sin_configurar' };
   const modelo = entorno.modelo || MODELO_POR_DEFECTO;
 
@@ -75,7 +77,7 @@ export async function atender({ supabase, cliente, entorno = {}, mensajes, conte
   let uso = null, fallo = null;
   try {
     const r = await conversar({
-      client: cliente, modelo, mensajes, herramientas: HERRAMIENTAS, emitir,
+      client: cliente, modelo, mensajes: conImagenes(mensajes, imagenes), herramientas: HERRAMIENTAS, emitir,
       sistema: construirSistema({ memoria: mem.data ?? [], contexto, ahora, excluidos: ctx.excluidos.map(ctx.nombreFrente), frentesAsignables: asignables }),
       parametros: parametrosDelModelo(modelo, entorno.esfuerzo),
       ejecutar: (nombre, entrada) => ejecutarHerramienta(nombre, entrada, ctx),

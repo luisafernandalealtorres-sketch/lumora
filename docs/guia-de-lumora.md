@@ -49,11 +49,14 @@ Modelo Haiku, con un tope de 4 USD al mes (cada pregunta cuesta menos de un cent
 | «Crea un pendiente para llamar a Juan» ✅ | Una tarjeta con ese pendiente | **Crear marcadas** |
 | «Marca como hecho el pendiente de la cotización» ✅ | Los pendientes que coinciden | **Marcar hechos** |
 | «Gasté 25.000 en un almuerzo y 12.500 en un taxi» ✅ | Dos gastos (lugar, valor, categoría) | Eliges el frente y **Registrar marcados** |
+| **Foto de un recibo** ✅ (botón **Foto de recibo** en el chat) | Lee fecha, lugar, total y categoría y propone UN gasto con el total: «28/11/2026 | Restaurante El Corral | Comida | $ 42.350». Si no se lee algo, te pregunta en vez de adivinar; te pregunta si es de negocio o personal | Revisas, eliges el frente y **Registrar marcados** |
 | Le cuentas tu día («mi jornada de hoy: …») ✅ | 3 cosas que salieron bien, 1 o 2 que no, 1 mejora para mañana (comparando con tu agenda) y tu jornada para guardar | **Guardar jornada** (si ya hay una de ese día, avisa que se reemplaza) |
 | «Hazme la revisión de la semana» ✅ | 3 prioridades, qué evitar y cómo repartir los días, según tu agenda, pendientes, metas y jornada | **Guardar plan** (queda en Jornada) |
 | Pegas un artículo o tus notas de un video o libro ✅ | Resumen de 5 líneas con etiquetas | **Guardar en Biblioteca** |
 | «Agéndame una reunión con Juan el jueves a las 3» ✅ | El formulario de evento ya relleno; avisa si se cruza con algo | Eliges el calendario y **Crear evento** |
 | «Prioriza siempre TANKU» ✅ | Un recuerdo para guardar | **Guardar**; en «Lo que recuerdo» puedes **Olvidar** (máx. 50) |
+
+**Sobre las fotos:** se reducen en tu navegador y se envían a Anthropic solo para leerlas en esa respuesta; la app no las guarda (solo queda el gasto si lo apruebas). Cada foto cuesta unas décimas de centavo.
 
 **Lo que Lu no puede:** abrir enlaces ni ver videos (si le das solo un enlace, te pide el texto o tus notas), mover o borrar eventos, responder o enviar correos, ni ver lo que dejaste fuera (salud de tu abuela).
 
@@ -109,14 +112,13 @@ Los construimos y rediseñamos antes y hoy están **vacíos** (0 pendientes, 0 g
 1. **Google Cloud:** agregar el permiso `calendar.events` en «Acceso a los datos» y luego **Activar agendar** en Conexiones.
 2. **Activar correos** en greencode y en la cuenta personal, si los quieres.
 3. **Etiquetas en Gmail** (`lealt96`): «tanku» o «personal», para que los correos salgan con su frente.
-4. **Probar con datos reales** las tarjetas de Lu (notas de reunión, gastos, jornada, Biblioteca).
+4. **Probar con datos reales** las tarjetas de Lu (notas de reunión, gastos, jornada, Biblioteca) y **la foto de un recibo real** desde el celular (lo probé con un recibo dibujado en el navegador).
 5. **Anthropic:** tope mensual propio y recarga automática apagada.
 
 ### Funciones por hacer
 | Qué | Para qué te sirve | Ejemplo |
 |---|---|---|
 | **Adjuntar PDF o Word** ⬜ | Procesar actas largas | Subes el acta y sale la tarjeta de tareas |
-| **Recibos con foto → gastos** ⬜ | Registrar gastos sin teclear (está en tus reglas del proyecto) | Foto de un recibo → «Fecha · Lugar · Categoría · Valor» y confirmas |
 | **Borradores de correo (aprobados por ti)** ⬜ | Contestar más rápido | «Redáctame una respuesta a Camila» → borrador → tú lo envías. Lu nunca envía solo |
 | **Mover o borrar eventos** ⬜ | Cambiar el calendario desde la app | «Pasa la reunión del jueves al viernes» → tarjeta → Aprobar |
 

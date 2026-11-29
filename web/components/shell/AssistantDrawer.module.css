@@ -259,3 +259,8 @@
 .mic[aria-pressed='true'] { background: var(--ds-danger-soft); border-color: var(--ds-danger); }
 .mic:disabled { opacity: 0.6; cursor: not-allowed; }
 .mic:focus-visible { outline: 2px solid var(--ds-focus); outline-offset: 2px; }
+
+.oculto { position: absolute; width: 1px; height: 1px; opacity: 0; pointer-events: none; }
+.foto { display: flex; align-items: center; gap: var(--ds-space-3); }
+.fotoImg { width: 72px; height: 72px; object-fit: cover; border: 1px solid var(--ds-border-strong); border-radius: var(--ds-radius-md); }
+.conFoto { font-size: var(--ds-text-xs); color: var(--ds-text-2); }
