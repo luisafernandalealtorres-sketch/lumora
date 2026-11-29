@@ -3,7 +3,9 @@
 // - Los identificadores originales (`slug`) de la tabla `frentes` NO se tocan.
 // - Esta agrupación solo existe en el código. Deshacerla o cambiarla es editar
 //   FRENTES_DISENO; no se reescribe ningún dato en la base.
-// - Un slug que no esté aquí aparece como "Sin asignar". Nunca se oculta ni se
+// - Los proyectos creados desde «Mis proyectos» llevan su área como prefijo del slug (por ejemplo `familia-mascotas`):
+//   un slug que no está en la lista fija pero empieza por el id de un frente de diseño cae en ese frente.
+// - Un slug que no esté aquí ni tenga ese prefijo aparece como "Sin asignar". Nunca se oculta ni se
 //   reasigna automáticamente.
 //
 // Decisiones aprobadas el 8 nov 2026 (docs/MAPEO-FRENTES.md):
@@ -30,9 +32,15 @@ export const TODOS = 'todos';
 const POR_SLUG = new Map();
 for (const f of FRENTES_DISENO) for (const s of f.slugs) POR_SLUG.set(s, f);
 
+/** Frente de diseño por el prefijo del slug (`familia-mascotas` → familia). null si el prefijo no es un frente de diseño. */
+function frentePorPrefijo(slug) {
+  const prefijo = typeof slug === 'string' ? slug.split('-')[0] : '';
+  return FRENTES_DISENO.find(f => f.id === prefijo) ?? null;
+}
+
 /** Frente de diseño de un slug original. Si no está contemplado, devuelve SIN_ASIGNAR. */
 export function frenteDeSlug(slug) {
-  return POR_SLUG.get(slug) ?? SIN_ASIGNAR;
+  return POR_SLUG.get(slug) ?? frentePorPrefijo(slug) ?? SIN_ASIGNAR;
 }
 
 /** Nombre visible del frente de diseño de un slug. */
@@ -52,9 +60,12 @@ export function frentePorId(id) {
  * (`todosLosSlugs`); devuelve los que el mapa no contempla.
  */
 export function slugsDeFrente(id, todosLosSlugs = []) {
-  if (id === SIN_ASIGNAR.id) return todosLosSlugs.filter(s => !POR_SLUG.has(s));
+  if (id === SIN_ASIGNAR.id) return todosLosSlugs.filter(s => frenteDeSlug(s).id === SIN_ASIGNAR.id);
   const f = frentePorId(id);
-  return f ? [...f.slugs] : [];
+  if (!f) return [];
+  // Con la lista de la base también entran los proyectos creados desde la app.
+  const nuevos = todosLosSlugs.filter(s => !f.slugs.includes(s) && frenteDeSlug(s).id === f.id);
+  return [...f.slugs, ...nuevos];
 }
 
 /**
@@ -66,10 +77,10 @@ export function slugsDeFrente(id, todosLosSlugs = []) {
  */
 export function filtrarPorFrente(registros, id, campo = 'frente') {
   if (!id || id === TODOS) return [...registros];
-  if (id === SIN_ASIGNAR.id) return registros.filter(r => !POR_SLUG.has(r[campo]));
+  if (id === SIN_ASIGNAR.id) return registros.filter(r => frenteDeSlug(r[campo]).id === SIN_ASIGNAR.id);
   const f = frentePorId(id);
   if (!f) return [];
-  return registros.filter(r => f.slugs.includes(r[campo]));
+  return registros.filter(r => frenteDeSlug(r[campo]).id === f.id);
 }
 
 /**
@@ -111,7 +122,7 @@ export function revisarMapa(slugsEnBase) {
     }
   }
   return {
-    sinAsignar: slugsEnBase.filter(s => !POR_SLUG.has(s)),
+    sinAsignar: slugsEnBase.filter(s => frenteDeSlug(s).id === SIN_ASIGNAR.id),
     fantasma: [...POR_SLUG.keys()].filter(s => !base.has(s)),
     duplicados,
   };

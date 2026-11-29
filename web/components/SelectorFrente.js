@@ -7,7 +7,8 @@ import { agruparFrentes } from '@/lib/domain/frentesMap';
 //   que reúnen más de un slug y una opción vacía para no filtrar. El valor de
 //   una opción de grupo es "grupo:<id>".
 export default function SelectorFrente({ id, value, onChange, frentes, ariaLabel = 'Frente', conGrupos = false, textoTodos }) {
-  const grupos = agruparFrentes(frentes);
+  // Un proyecto archivado no se ofrece, salvo que sea el que ya está elegido (para no perderlo al editar).
+  const grupos = agruparFrentes((frentes ?? []).filter(f => !f.archivado || f.slug === value));
   return (
     <select id={id} value={value} onChange={onChange} aria-label={ariaLabel}>
       {textoTodos && <option value="">{textoTodos}</option>}

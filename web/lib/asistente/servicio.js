@@ -60,11 +60,11 @@ export async function atender({ supabase, cliente, entorno = {}, mensajes, conte
   // 2) Memoria aprobada y nombres de frentes (si la lectura falla, se sigue sin ellos).
   const [mem, fr] = await Promise.all([
     supabase.from('asistente_memoria').select('texto').order('creado_en', { ascending: true }).limit(50),
-    supabase.from('frentes').select('slug,nombre'),
+    supabase.from('frentes').select('slug,nombre,archivado'),
   ]);
   const nombres = new Map((fr.data ?? []).map(f => [f.slug, f.nombre]));
   const excluidos = frentesExcluidos(entorno.frentesExcluidos);
-  const asignables = (fr.data ?? []).filter(f => frentePermitido(f.slug, excluidos));
+  const asignables = (fr.data ?? []).filter(f => !f.archivado && frentePermitido(f.slug, excluidos));
   const ctx = {
     supabase, hoy: hoyBogota(ahora), ahoraMs: ahora, excluidos: frentesExcluidos(entorno.frentesExcluidos),
     frentesValidos: asignables.map(f => f.slug),

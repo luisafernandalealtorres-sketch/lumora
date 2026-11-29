@@ -78,7 +78,7 @@ export default function AssistantDrawer() {
   useEffect(() => { if (asistenteAbierto) cargarMemoria(); }, [asistenteAbierto, cargarMemoria]);
   useEffect(() => {
     if (!asistenteAbierto) return;
-    createClient().from('frentes').select('slug,nombre').then(({ data }) => setFrentes(data ?? []));
+    createClient().from('frentes').select('slug,nombre,archivado').then(({ data }) => setFrentes((data ?? []).filter(f => !f.archivado)));
   }, [asistenteAbierto]);
 
   useEffect(() => { fin.current?.scrollIntoView?.({ block: 'end' }); }, [mensajes, propuestas, consulta, error]);
