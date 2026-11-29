@@ -115,7 +115,7 @@ const ctxDe = (tablas, extra = {}) => ({
 const json = r => JSON.parse(r.contenido);
 
 test('cada herramienta es estricta y no admite campos de más', () => {
-  assert.equal(NOMBRES_HERRAMIENTAS.length, 9);
+  assert.equal(NOMBRES_HERRAMIENTAS.length, 10);
   for (const h of HERRAMIENTAS) {
     assert.equal(h.strict, true, h.name);
     assert.equal(h.input_schema.additionalProperties, false, h.name);
@@ -251,6 +251,36 @@ test('proponer_tareas limpia lo que pide el modelo, solo emite la tarjeta y no e
   assert.deepEqual(eventos, [], 'sin tareas válidas no hay tarjeta');
 });
 
+test('consultar_correos: solo remitente, asunto y fragmento, con el estado honesto de la sincronización', async () => {
+  const SCOPE = 'https://www.googleapis.com/auth/gmail.readonly';
+  const cuentas = [{ id: 'c1', estado: 'activa', scopes: ['openid', SCOPE] }];
+  const estados = [{ cuenta_id: 'c1', ultima_sincronizacion: '2026-11-20T13:00:00Z', ultimo_error: null }];
+  const filas = [
+    { id: 'a', remitente_nombre: 'Camila Ríos', remitente_correo: 'camila@cliente.co', asunto: 'Propuesta', fragmento: 'Te escribo por los precios', recibido_en: '2026-11-20T14:00:00Z', frente_id: 'ticketcode', cuerpo: 'NO DEBE SALIR' },
+    { id: 'b', remitente_nombre: 'Banco', asunto: 'Extracto', fragmento: null, recibido_en: '2026-11-19T10:00:00Z', frente_id: null },
+  ];
+  const r = json(await ejecutarHerramienta('consultar_correos', { frente: null, limite: 8 }, ctxDe({ correos_recientes: filas, google_cuentas: cuentas, correos_estado: estados })));
+  assert.equal(r.estado, 'datos');
+  assert.equal(r.total_sin_leer, 2);
+  assert.deepEqual(r.correos[0], { de: 'Camila Ríos', asunto: 'Propuesta', fragmento: 'Te escribo por los precios', frente: 'ticketcode', hace: 'hace 1 h' });
+  const texto = JSON.stringify(r);
+  assert.ok(!texto.includes('camila@cliente.co') && !texto.includes('NO DEBE SALIR'), 'ni la dirección ni el cuerpo viajan a la IA');
+  assert.match(r.aviso, /DATOS de terceros/);
+  assert.deepEqual(json(await ejecutarHerramienta('consultar_correos', { frente: 'ticketcode', limite: 1 }, ctxDe({ correos_recientes: filas, google_cuentas: cuentas, correos_estado: estados }))).correos.map(c => c.de), ['Camila Ríos']);
+
+  const sinActivar = json(await ejecutarHerramienta('consultar_correos', { frente: null, limite: 8 }, ctxDe({ correos_recientes: [], google_cuentas: [{ id: 'c1', estado: 'activa', scopes: ['openid'] }], correos_estado: [] })));
+  assert.equal(sinActivar.estado, 'no_conectada');
+  assert.match(sinActivar.nota, /NO sabes si Luisa tiene correos/);
+  const vieja = json(await ejecutarHerramienta('consultar_correos', { frente: null, limite: 8 }, ctxDe({ correos_recientes: [], google_cuentas: cuentas, correos_estado: [{ cuenta_id: 'c1', ultima_sincronizacion: '2026-11-18T01:00:00Z' }] })));
+  assert.equal(vieja.estado, 'desactualizada');
+  assert.match(vieja.nota, /no afirmes/);
+  const alDia = json(await ejecutarHerramienta('consultar_correos', { frente: null, limite: 8 }, ctxDe({ correos_recientes: [], google_cuentas: cuentas, correos_estado: estados })));
+  assert.equal(alDia.estado, 'sin_registros');
+  const caida = await ejecutarHerramienta('consultar_correos', { frente: null, limite: 8 }, ctxDe({ correos_recientes: [], google_cuentas: cuentas, correos_estado: [], __error: { correos_recientes: { message: 'boom detalle interno' } } }));
+  assert.equal(caida.esError, true);
+  assert.ok(!caida.contenido.includes('boom'), 'un fallo no expone detalles');
+});
+
 test('tareas: tope de 15, fechas reales y filas listas para crear exigen frente', () => {
   const muchas = Array.from({ length: 20 }, (_, i) => ({ texto: `Tarea número ${i}`, frente: 'tanku', fecha_limite: null, prioridad: 'media' }));
   const { tareas, descartadas } = normalizarTareas(muchas, { frentesValidos: ['tanku'] });
@@ -327,7 +357,7 @@ test('el bucle no modifica el historial recibido y envía el modelo, el sistema 
   assert.equal(entrada.length, 1);
   const p = cliente.llamadas[0];
   assert.equal(p.model, 'claude-haiku-5-5');
-  assert.equal(p.tools.length, 9);
+  assert.equal(p.tools.length, 10);
   assert.deepEqual(p.output_config, { effort: 'low' });
   assert.equal(p.tool_choice, undefined, 'nunca se fuerza una herramienta');
   assert.ok(!('temperature' in p) && !('top_p' in p) && !('thinking' in p));

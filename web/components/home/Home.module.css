@@ -233,3 +233,11 @@
 .prioridades li:first-child { border-top: 0; }
 .filasMapa li { padding: var(--ds-space-3) 0; border-bottom: 1px solid var(--ds-border); }
 .kpis li.kpi { padding: var(--ds-space-3); }
+
+/* ---- Agenda y correos apilados ---- */
+.colAgenda { display: flex; flex-direction: column; gap: var(--ds-space-4); }
+.correos { display: grid; margin: 0; padding: 0; list-style: none; }
+.correos li { display: grid; gap: var(--ds-space-1); padding: var(--ds-space-3) 0; border-top: 1px solid var(--ds-border); border-bottom: 0; font-size: var(--ds-text-md); }
+.correos li:first-child { border-top: 0; padding-top: var(--ds-space-1); }
+.correoDe { display: flex; flex-wrap: wrap; align-items: center; gap: var(--ds-space-1) var(--ds-space-2); font-weight: 700; min-width: 0; overflow-wrap: anywhere; }
+.correoAsunto { overflow-wrap: anywhere; }

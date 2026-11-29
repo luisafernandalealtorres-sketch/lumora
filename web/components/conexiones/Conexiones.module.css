@@ -39,3 +39,5 @@
 
 @media (max-width: 767px) { .bloque { padding: var(--ds-space-4); } }
 @media (prefers-reduced-motion: reduce) { .boton { transition: none; } }
+
+.correo2 { display: flex; flex-wrap: wrap; align-items: center; gap: var(--ds-space-2); padding-top: var(--ds-space-2); }

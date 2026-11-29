@@ -5,7 +5,10 @@
 // conexión se muestra como «sin conectar», nunca como si estuviera sincronizando.
 
 export const SCOPE_EVENTOS = 'https://www.googleapis.com/auth/calendar.events.readonly';
+export const SCOPE_CORREO = 'https://www.googleapis.com/auth/gmail.readonly';
 export const SCOPES_CONEXION = ['openid', 'email', SCOPE_EVENTOS];
+/** Con los correos activados se pide, además, la lectura de Gmail (opcional por cuenta). */
+export const scopesDeConexion = (correo = false) => (correo ? [...SCOPES_CONEXION, SCOPE_CORREO] : [...SCOPES_CONEXION]);
 
 // Resultado del retorno de Google (parámetro ?google=...). Un código desconocido no se muestra.
 const MENSAJES = {
@@ -26,25 +29,34 @@ export function mensajeGoogle(codigo) {
   return Object.hasOwn(MENSAJES, codigo ?? '') ? MENSAJES[codigo] : null;
 }
 
+/** Estado de los correos de una cuenta: activo solo si concedió el permiso de Gmail. */
+function estadoCorreo(cuenta, correos) {
+  const activo = Array.isArray(cuenta.scopes) && cuenta.scopes.includes(SCOPE_CORREO);
+  const e = (correos ?? []).find(x => x.cuenta_id === cuenta.id);
+  return { activo, ultimaSincronizacion: activo ? e?.ultima_sincronizacion ?? null : null, error: activo ? e?.ultimo_error ?? null : null };
+}
+
 const norm = c => String(c ?? '').trim().toLowerCase();
 
 /**
  * Cuentas con su estado y sus calendarios.
  * @param {object} p
- * @param {Array} p.cuentas  Filas de google_cuentas: { id, email, estado, conectada_en, ultimo_error }
+ * @param {Array} p.cuentas  Filas de google_cuentas: { id, email, estado, conectada_en, ultimo_error, scopes }
+ * @param {Array} [p.correos]  Filas de correos_estado: { cuenta_id, ultima_sincronizacion, ultimo_error }
  * @param {Array} p.fuentes  Filas de calendarios_fuente: { calendario_id, nombre, frente_id, estado, cuenta, cuenta_id, ultima_sincronizacion, ultimo_error }
  * @returns {Array<{ email, estado, cuentaId, conectadaEn, error, calendarios }>} con estado:
  *   'conectada' | 'revocada' | 'error' | 'sin_conectar'
  */
-export function cuentasConEstado({ cuentas, fuentes }) {
+export function cuentasConEstado({ cuentas, fuentes, correos = [] }) {
   const porEmail = new Map();
   for (const c of cuentas ?? []) {
-    porEmail.set(norm(c.email), { email: norm(c.email), estado: c.estado === 'activa' ? 'conectada' : c.estado, cuentaId: c.id, conectadaEn: c.conectada_en ?? null, error: c.ultimo_error ?? null, calendarios: [] });
+    porEmail.set(norm(c.email), { email: norm(c.email), estado: c.estado === 'activa' ? 'conectada' : c.estado, cuentaId: c.id, conectadaEn: c.conectada_en ?? null, error: c.ultimo_error ?? null, calendarios: [],
+      correo: estadoCorreo(c, correos) });
   }
   for (const f of fuentes ?? []) {
     const email = norm(f.cuenta);
     if (!email) continue;
-    if (!porEmail.has(email)) porEmail.set(email, { email, estado: 'sin_conectar', cuentaId: null, conectadaEn: null, error: null, calendarios: [] });
+    if (!porEmail.has(email)) porEmail.set(email, { email, estado: 'sin_conectar', cuentaId: null, conectadaEn: null, error: null, calendarios: [], correo: { activo: false, ultimaSincronizacion: null, error: null } });
     porEmail.get(email).calendarios.push({
       id: f.calendario_id, nombre: f.nombre, frente: f.frente_id ?? null, estado: f.estado,
       ultimaSincronizacion: f.ultima_sincronizacion ?? null, error: f.ultimo_error ?? null,
@@ -62,14 +74,14 @@ export function pistaDeCuenta(valor) {
 
 /**
  * Dirección de Google para iniciar la conexión. `nonce` es el código de un solo uso que creó la base para esta sesión.
- * Pide solo lectura de eventos y el correo; `access_type=offline` + `prompt=consent` garantizan un permiso duradero.
+ * Pide solo lectura de eventos y el correo de la cuenta (y, si `correo` es true, la lectura de Gmail); `access_type=offline` + `prompt=consent` garantizan un permiso duradero.
  */
-export function urlAutorizacionGoogle({ clientId, supabaseUrl, nonce, pista = null }) {
+export function urlAutorizacionGoogle({ clientId, supabaseUrl, nonce, pista = null, correo = false }) {
   const params = {
     client_id: clientId,
     redirect_uri: `${String(supabaseUrl).replace(/\/+$/, '')}/functions/v1/google-oauth`,
     response_type: 'code',
-    scope: SCOPES_CONEXION.join(' '),
+    scope: scopesDeConexion(correo === true).join(' '),
     access_type: 'offline',
     prompt: 'consent',
     include_granted_scopes: 'false',

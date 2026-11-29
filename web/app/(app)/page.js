@@ -30,7 +30,10 @@ export default async function Home() {
     registros_habitos: supabase.from('habito_registros').select('habito_id,fecha,valor').gte('fecha', desdeHabitos),
     agenda: supabase.from('agenda_hoy').select('*').in('fecha', [hoy, sumarDias(hoy, 1)]).order('inicio'),
     agenda_fuentes: supabase.from('calendarios_fuente').select('calendario_id,nombre,frente_id,estado,ultima_sincronizacion,ultimo_error'),
-    correos: supabase.from('correos_hoy').select('*').eq('fecha', hoy).order('urgente', { ascending: false }),
+    // Correos no leídos de Gmail (solo lectura, sincronizados): remitente, asunto y fragmento. La tabla antigua `correos_hoy` ya no se lee.
+    correos: supabase.from('correos_recientes').select('id,cuenta_id,remitente_nombre,remitente_correo,asunto,fragmento,recibido_en,frente_id').order('recibido_en', { ascending: false }).limit(50),
+    correos_cuentas: supabase.from('google_cuentas').select('id,estado,scopes'),
+    correos_estados: supabase.from('correos_estado').select('cuenta_id,ultima_sincronizacion,ultimo_error'),
     resumen: supabase.from('resumen_dia').select('*').eq('fecha', hoy).maybeSingle(),
   };
   const nombres = Object.keys(consultas);
@@ -41,7 +44,7 @@ export default async function Home() {
     const f = leerFuente(respuestas[i]);
     // Las fuentes de calendario pueden no existir todavía (migración sin aplicar): eso no es un error, la agenda queda «no conectada».
     if (!f.ok && !(n === 'agenda_fuentes' && tablaFuentesInexistente(f.error))) errores.push(n);
-    const clave = n === 'registros_habitos' ? 'registrosHabitos' : n === 'agenda_fuentes' ? 'agendaFuentes' : n;
+    const clave = n === 'registros_habitos' ? 'registrosHabitos' : n === 'agenda_fuentes' ? 'agendaFuentes' : n === 'correos_cuentas' ? 'correosCuentas' : n === 'correos_estados' ? 'correosEstados' : n;
     datos[clave] = f.ok ? f.data : null;
   });
   const frentes = datos.frentes ?? [];

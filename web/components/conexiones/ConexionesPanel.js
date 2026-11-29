@@ -17,12 +17,12 @@ const ESTADO = {
   error: { tono: 'peligro', texto: 'Con error' },
 };
 
-export default function ConexionesPanel({ cuentas, fuentes, resultado, ahoraMs }) {
+export default function ConexionesPanel({ cuentas, fuentes, correos = [], resultado, ahoraMs }) {
   const router = useRouter();
   const supabase = createClient();
   const [confirmar, setConfirmar] = useState(null);
   const [error, setError] = useState('');
-  const lista = cuentasConEstado({ cuentas, fuentes });
+  const lista = cuentasConEstado({ cuentas, fuentes, correos });
   const conectadas = lista.filter(c => c.estado === 'conectada').length;
   const mensaje = mensajeGoogle(resultado);
 
@@ -76,6 +76,23 @@ export default function ConexionesPanel({ cuentas, fuentes, resultado, ahoraMs }
                   </ul>
                 )}
 
+                {c.estado === 'conectada' && (
+                  <div className={estilos.correo2}>
+                    <span className={estilos.nombre}>Correos</span>
+                    {c.correo.activo
+                      ? <Chip tono="exito" tamano="sm">Activados</Chip>
+                      : <Chip tono="neutro" tamano="sm">Sin activar</Chip>}
+                    <span className={estilos.sub}>
+                      {!c.correo.activo ? 'Lu y Home no ven tus correos de esta cuenta.'
+                        : c.correo.error ? `error: ${c.correo.error}`
+                        : c.correo.ultimaSincronizacion ? `sincronizado ${haceCuanto(c.correo.ultimaSincronizacion, ahoraMs)}` : 'sin sincronizar todavía'}
+                    </span>
+                    {!c.correo.activo && (
+                      <a className={estilos.boton} href={`/api/google/conectar?cuenta=${encodeURIComponent(c.email)}&correo=1`}>Activar correos</a>
+                    )}
+                  </div>
+                )}
+
                 {confirmar === c.email ? (
                   <div className={estilos.confirmar} role="alertdialog" aria-label="Confirmar desconexión">
                     <p>¿Desconectar esta cuenta? Se borra el permiso guardado y los eventos que vinieron de ella. Para retirar también el acceso en Google, usa el enlace de abajo.</p>
@@ -104,8 +121,9 @@ export default function ConexionesPanel({ cuentas, fuentes, resultado, ahoraMs }
 
       <Card as="section" id="sobre-permisos" className={estilos.bloque} titulo="Qué permiso se pide" icono="info">
         <p className={estilos.sub}>
-          Solo lectura de los eventos de tus calendarios, y el correo de la cuenta para identificarla. La app no crea, cambia ni borra eventos,
-          no guarda invitados ni enlaces de reunión, y no toca tu correo. El permiso se guarda cifrado.
+          Solo lectura de los eventos de tus calendarios, y el correo de la cuenta para identificarla. La app no crea, cambia ni borra eventos
+          ni guarda invitados ni enlaces de reunión. Si activas los correos de una cuenta, se pide además la lectura de Gmail: la app guarda solo remitente, asunto
+          y un fragmento de los no leídos de la bandeja de entrada de los últimos 7 días, nunca el cuerpo ni adjuntos, y no responde, archiva ni borra nada. Los permisos se guardan cifrados.
           Puedes retirarlo en cualquier momento en{' '}
           <a href="https://myaccount.google.com/permissions" target="_blank" rel="noopener noreferrer">myaccount.google.com/permissions</a>.
         </p>

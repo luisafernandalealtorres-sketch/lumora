@@ -19,8 +19,8 @@ export const FUENTES_HOME = {
     vacio: 'Sin eventos hoy.',
   },
   correos: {
-    id: 'correos', nombre: 'Correos para revisar', tabla: 'correos_hoy', conectada: false,
-    motivo: 'Nada escribe los correos en la aplicación: solo llegan al tablero estático «mi-dia/tablero.html».',
+    id: 'correos', nombre: 'Correos para revisar', tabla: 'correos_recientes', conectada: false,
+    motivo: 'Ninguna cuenta tiene activados los correos: se activan en Conexiones, cuenta por cuenta.',
     vacio: 'Sin correos por revisar.',
   },
   resumen: {

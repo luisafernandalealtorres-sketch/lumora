@@ -3,6 +3,7 @@ import { useMemo } from 'react';
 import { esNegocio } from '@/lib/format';
 import { FUENTES_HOME, estadoFuente } from '@/lib/domain/fuentes';
 import { estadoAgenda, haceCuanto, eventosDeHoy } from '@/lib/domain/agenda';
+import { estadoCorreos } from '@/lib/domain/correos';
 import { sumarDias } from '@/lib/domain/fechas';
 import { resumenPendientes, prioridadesHoy, avanceMetas, resumenGastos, resumenJornada, resumenHabitosSalud, recurrentesProximos } from '@/lib/domain/resumen';
 import { mapaFrentes } from '@/lib/domain/mapaFrentes';
@@ -13,6 +14,7 @@ import { BloqueFocus, BloqueLifePulse } from './HomeCentro';
 import { Encabezado, ProximasAcciones, MapaFrentes, ResumenEjecutivo, FranjaFuentes, NotaFase3 } from './Bloques';
 import HoyPrioridades from './HoyPrioridades';
 import AgendaHoy from './AgendaHoy';
+import CorreosHoy from './CorreosHoy';
 import AccesosRapidos from './AccesosRapidos';
 import estilos from './Home.module.css';
 
@@ -66,7 +68,15 @@ export default function HomeApp({ datos, errores, frentes }) {
     infoAgenda.conError.length ? `con error: ${infoAgenda.conError.join(', ')}` : null,
   ].filter(Boolean).join(' · ');
   const estAgenda = { ...infoAgenda, fuente: FUENTES_HOME.agenda, nota: notaAgenda };
-  const fuentes = [estAgenda, conError(FUENTES_HOME.correos, datos.correos, 'correos'), estResumen];
+  // Correos: estado honesto según la última sincronización de las cuentas con Gmail activado (ver lib/domain/correos.js).
+  const hayErrorCorreos = err('correos') || err('correos_cuentas') || err('correos_estados');
+  const infoCorreos = estadoCorreos({ filas: err('correos') ? null : datos.correos, cuentas: datos.correosCuentas, estados: datos.correosEstados, error: hayErrorCorreos ? true : null, ahoraMs });
+  const notaCorreos = [
+    infoCorreos.ultima && infoCorreos.estado !== 'error' ? `sincronizados ${haceCuanto(infoCorreos.ultima, ahoraMs)}` : null,
+    infoCorreos.conError ? `${infoCorreos.conError} ${infoCorreos.conError === 1 ? 'cuenta con error' : 'cuentas con error'}` : null,
+  ].filter(Boolean).join(' · ');
+  const estCorreos = { ...infoCorreos, fuente: FUENTES_HOME.correos, nota: notaCorreos };
+  const fuentes = [estAgenda, estCorreos, estResumen];
   const alertaDestacada = alertas.items.find(a => a.tipo === 'alerta') ?? null;
   const erroresKpi = [
     ...(err('pendientes') ? ['pendientes'] : []), ...(err('metas') || err('hitos') ? ['metas'] : []),
@@ -81,13 +91,14 @@ export default function HomeApp({ datos, errores, frentes }) {
         <div className={estilos.aFocus}><BloqueFocus /></div>
         <div className={estilos.aPulso}><BloqueLifePulse f3={f3} /></div>
         <div className={estilos.aProximas}><ProximasAcciones alertas={alertas} /></div>
-        <div className={estilos.aAgenda}><AgendaHoy hoy={eventosDeHoy(agendaHoy)} manana={agendaManana} info={infoAgenda} nota={notaAgenda} /></div>
+        <div className={`${estilos.aAgenda} ${estilos.colAgenda}`}>
+          <AgendaHoy hoy={eventosDeHoy(agendaHoy)} manana={agendaManana} info={infoAgenda} nota={notaAgenda} />
+          <CorreosHoy correos={datos.correos ?? []} info={infoCorreos} nota={notaCorreos} ahoraMs={ahoraMs} />
+        </div>
         <div className={estilos.aHoy}>
           <HoyPrioridades
             prioridades={calc.prioridades} resumen={calc.resumenPend} errorPendientes={err('pendientes')}
             frentes={frentes} pendientesInicial={datos.pendientes ?? []} metas={(datos.metas ?? []).filter(m => m.estado === 'activa')}
-            
-            correos={estadoFuente({ fuente: FUENTES_HOME.correos, filas: datos.correos }).estado === 'datos' ? datos.correos : []}
             actividad={calc.actividad} ahoraMs={ahoraMs}
           />
         </div>

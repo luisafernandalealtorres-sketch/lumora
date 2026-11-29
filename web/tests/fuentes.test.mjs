@@ -5,9 +5,9 @@ import { FUENTES_HOME, estadoFuente, mensajeVacio, TEXTO_NO_CONECTADA } from '..
 
 const conectada = { ...FUENTES_HOME.agenda, conectada: true };
 
-test('hoy ninguna fuente de Home está conectada (nada escribe en agenda_hoy, correos_hoy ni resumen_dia)', () => {
+test('hoy ninguna fuente de Home está conectada (sus tablas son agenda_hoy, correos_recientes y resumen_dia)', () => {
   for (const f of Object.values(FUENTES_HOME)) assert.equal(f.conectada, false, f.id);
-  assert.deepEqual(Object.values(FUENTES_HOME).map(f => f.tabla).sort(), ['agenda_hoy', 'correos_hoy', 'resumen_dia']);
+  assert.deepEqual(Object.values(FUENTES_HOME).map(f => f.tabla).sort(), ['agenda_hoy', 'correos_recientes', 'resumen_dia']);
 });
 
 test('una fuente sin escritor y sin filas es «no conectada», no «sin eventos»', () => {

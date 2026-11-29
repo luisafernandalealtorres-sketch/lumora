@@ -42,8 +42,8 @@ function AltaRapida({ frentes }) {
 }
 
 // E. Hoy: prioridades (vencidos, vencen hoy y los abiertos más antiguos), «Todos los pendientes» (componente heredado intacto),
-// correos SOLO si su fuente está conectada, y la actividad reciente (la agenda tiene su propia tarjeta: AgendaHoy). Sin registros, el bloque es compacto y útil.
-export default function HoyPrioridades({ prioridades, resumen, errorPendientes, frentes, pendientesInicial, metas, correos, actividad, ahoraMs }) {
+// y la actividad reciente (la agenda y los correos tienen su propia tarjeta: AgendaHoy y CorreosHoy). Sin registros, el bloque es compacto y útil.
+export default function HoyPrioridades({ prioridades, resumen, errorPendientes, frentes, pendientesInicial, metas, actividad, ahoraMs }) {
   const router = useRouter();
   const [hechos, setHechos] = useState({});          // optimista: id → hecho
   const [error, setError] = useState(null);
@@ -90,13 +90,6 @@ export default function HoyPrioridades({ prioridades, resumen, errorPendientes, 
       {error && <p className={estilos.nota} role="alert">{error}</p>}
       {prioridades.ocultos > 0 && <p className={estilos.nota}>{prioridades.ocultos} más en «Todos los pendientes».</p>}
       {!sinPendientes && <button type="button" className={estilos.enlaceBoton} onClick={() => window.dispatchEvent(new CustomEvent('home:accion', { detail: 'pendiente' }))}>+ Nuevo pendiente</button>}
-
-      {correos.length > 0 && (
-        <>
-          <h3 className={estilos.subtitulo}>Correos para revisar</h3>
-          <ul className={estilos.actividad}>{correos.map(c => <li key={c.id}><b>{c.remitente}</b> {c.etiqueta && <Chip tono={c.urgente ? 'advertencia' : 'neutro'} tamano="sm">{c.etiqueta}</Chip>}<div>{c.asunto}</div></li>)}</ul>
-        </>
-      )}
 
       {!errorPendientes && !sinPendientes && (
         <details className={estilos.plegable}>
