@@ -9,6 +9,8 @@ import EmptyState from '@/components/ui/EmptyState';
 import Icon from '@/components/ui/Icon';
 import { frenteInicial } from '@/lib/domain/formularios';
 import { frenteDeSlug } from '@/lib/domain/frentesMap';
+import EjemploVacio from '@/components/ui/EjemploVacio';
+import { EJEMPLOS } from '@/lib/domain/ejemplos';
 import { fechaCorta } from '@/lib/format';
 import estilos from './Metas.module.css';
 
@@ -47,6 +49,12 @@ export default function MetasPanel({ frentes, metas: m0, hitos: h0, tareas }) {
     setError(''); setMetas([...metas, data]);
     setF({ ...f, titulo: '', descripcion: '', fecha: '' });
     setAbierto(false);
+  }
+
+  function usarEjemplo() {
+    setError('');
+    setF({ ...f, titulo: EJEMPLOS.meta.titulo, descripcion: EJEMPLOS.meta.descripcion, fecha: '' });
+    setAbierto(true);
   }
 
   async function cambiarEstado(m, estado) {
@@ -219,6 +227,7 @@ export default function MetasPanel({ frentes, metas: m0, hitos: h0, tareas }) {
                 descripcion={metas.length ? undefined : 'Crea tu primera meta, por ejemplo "EVE: primer cliente pagando".'}>
                 {!metas.length && !abierto && <button type="button" className={`${estilos.boton} ${estilos.primario}`} onClick={() => setAbierto(true)}>Nueva meta</button>}
               </EmptyState>
+              {!metas.length && !abierto && <EjemploVacio titulo={EJEMPLOS.meta.titulo} lineas={[EJEMPLOS.meta.descripcion]} onUsar={usarEjemplo} />}
             </Card>
           )}
         </div>

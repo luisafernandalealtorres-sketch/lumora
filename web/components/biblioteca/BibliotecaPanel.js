@@ -6,6 +6,8 @@ import Card from '@/components/ui/Card';
 import Chip from '@/components/ui/Chip';
 import EmptyState from '@/components/ui/EmptyState';
 import Icon from '@/components/ui/Icon';
+import EjemploVacio from '@/components/ui/EjemploVacio';
+import { EJEMPLOS } from '@/lib/domain/ejemplos';
 import estilos from './Biblioteca.module.css';
 
 const TIPOS = [['articulo', 'Artículo', 'book'], ['video', 'Video', 'monitor'], ['libro', 'Libro', 'library'], ['otro', 'Otro', 'layers']];
@@ -45,6 +47,13 @@ export default function BibliotecaPanel({ inicial }) {
     setItems([data, ...items]);
     setF(VACIO);
     setAbierto(false);
+  }
+
+  function usarEjemplo() {
+    const e = EJEMPLOS.biblioteca;
+    setError('');
+    setF({ titulo: e.titulo, fuente: e.fuente, tipo: e.tipo, resumen: e.resumen, etiquetas: e.etiquetas });
+    setAbierto(true);
   }
 
   async function borrar(it) {
@@ -189,9 +198,12 @@ export default function BibliotecaPanel({ inicial }) {
                   <button type="button" className={estilos.boton} onClick={limpiar}>Limpiar filtros</button>
                 </EmptyState>
               ) : (
-                <EmptyState icono="library" titulo="Aún no hay nada guardado" descripcion="Guarda tu primer artículo, video o libro.">
-                  {!abierto && <button type="button" className={`${estilos.boton} ${estilos.primario}`} onClick={() => setAbierto(true)}>Guardar algo</button>}
-                </EmptyState>
+                <>
+                  <EmptyState icono="library" titulo="Aún no hay nada guardado" descripcion="Guarda tu primer artículo, video o libro.">
+                    {!abierto && <button type="button" className={`${estilos.boton} ${estilos.primario}`} onClick={() => setAbierto(true)}>Guardar algo</button>}
+                  </EmptyState>
+                  {!abierto && <EjemploVacio titulo={EJEMPLOS.biblioteca.titulo} lineas={[EJEMPLOS.biblioteca.resumen, `Etiquetas: ${EJEMPLOS.biblioteca.etiquetas}`]} onUsar={usarEjemplo} />}
+                </>
               )}
             </Card>
           )}

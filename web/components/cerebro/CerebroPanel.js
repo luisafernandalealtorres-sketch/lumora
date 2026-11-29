@@ -9,6 +9,8 @@ import EmptyState from '@/components/ui/EmptyState';
 import Icon from '@/components/ui/Icon';
 import { frenteInicial } from '@/lib/domain/formularios';
 import { filtrarPorFrente, frenteDeSlug } from '@/lib/domain/frentesMap';
+import EjemploVacio from '@/components/ui/EjemploVacio';
+import { EJEMPLOS, lineasDe } from '@/lib/domain/ejemplos';
 import estilos from './Cerebro.module.css';
 
 const limpiarTags = s => [...new Set(s.split(',').map(t => t.trim().toLowerCase().replace(/^#/, '')).filter(Boolean))];
@@ -63,6 +65,12 @@ export default function CerebroPanel({ frentes, inicial }) {
       setAbierto(true); enfocarTitulo();
     }
     if (accion.tipo === 'cerrar') { setF(vacio(f.frente)); setAbierto(false); }
+  }
+
+  function usarEjemplo() {
+    setPendiente(null); setError('');
+    setF({ ...vacio(f.frente), titulo: EJEMPLOS.nota.titulo, contenido: EJEMPLOS.nota.contenido, etiquetas: EJEMPLOS.nota.etiquetas });
+    setAbierto(true); enfocarTitulo();
   }
 
   function pedir(accion) {
@@ -226,9 +234,12 @@ export default function CerebroPanel({ frentes, inicial }) {
                   <button type="button" className={estilos.boton} onClick={limpiar}>Limpiar filtros</button>
                 </EmptyState>
               ) : (
-                <EmptyState icono="layers" titulo="Aún no hay notas" descripcion="Guarda tu primera nota o idea.">
-                  {!abierto && <button type="button" className={`${estilos.boton} ${estilos.primario}`} onClick={() => pedir({ tipo: 'nueva' })}>Nueva nota</button>}
-                </EmptyState>
+                <>
+                  <EmptyState icono="layers" titulo="Aún no hay notas" descripcion="Guarda tu primera nota o idea.">
+                    {!abierto && <button type="button" className={`${estilos.boton} ${estilos.primario}`} onClick={() => pedir({ tipo: 'nueva' })}>Nueva nota</button>}
+                  </EmptyState>
+                  {!abierto && <EjemploVacio titulo={EJEMPLOS.nota.titulo} lineas={lineasDe(EJEMPLOS.nota.contenido)} onUsar={usarEjemplo} />}
+                </>
               )}
             </Card>
           )}

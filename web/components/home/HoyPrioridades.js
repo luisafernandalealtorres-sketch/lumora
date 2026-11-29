@@ -10,6 +10,8 @@ import { frenteInicial } from '@/lib/domain/formularios';
 import Pendientes from '@/components/Pendientes';
 import timer from '@/components/timer/Timer.module.css';
 import BloqueEstado from './BloqueEstado';
+import EjemploVacio from '@/components/ui/EjemploVacio';
+import { EJEMPLOS } from '@/lib/domain/ejemplos';
 import { ActividadReciente } from './Bloques';
 import estilos from './Home.module.css';
 
@@ -28,6 +30,8 @@ function AltaRapida({ frentes }) {
     try { await crearPendiente(createClient(), v.valor); setTexto(''); router.refresh(); } catch { setError('No se pudo guardar. Intenta de nuevo.'); } finally { setEnviando(false); }
   }
   return (
+    <>
+    {!texto && <EjemploVacio titulo={EJEMPLOS.pendiente.texto} onUsar={() => setTexto(EJEMPLOS.pendiente.texto)} />}
     <form className={estilos.altaRapida} onSubmit={enviar}>
       <label className={timer.campo}>Escribe tu primer pendiente
         <input type="text" value={texto} onChange={e => setTexto(e.target.value)} maxLength={200} placeholder="¿Qué necesitas hacer?" />
@@ -38,6 +42,7 @@ function AltaRapida({ frentes }) {
       <button type="submit" className={`${timer.boton} ${timer.primario}`} disabled={enviando}>Agregar</button>
       {error && <p className={timer.nota} role="alert">{error}</p>}
     </form>
+    </>
   );
 }
 

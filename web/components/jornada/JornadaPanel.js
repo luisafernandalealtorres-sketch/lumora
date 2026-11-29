@@ -6,6 +6,8 @@ import Card from '@/components/ui/Card';
 import Chip from '@/components/ui/Chip';
 import EmptyState from '@/components/ui/EmptyState';
 import { hoyBogota, fechaCorta, racha } from '@/lib/format';
+import EjemploVacio from '@/components/ui/EjemploVacio';
+import { EJEMPLOS } from '@/lib/domain/ejemplos';
 import estilos from './Jornada.module.css';
 
 const vacio = fecha => ({ fecha, relato: '', b1: '', b2: '', b3: '', no_salio: '', mejora_manana: '' });
@@ -97,6 +99,10 @@ export default function JornadaPanel({ userId, inicial }) {
       <div className={estilos.rejilla}>
         <Card as="section" id="cuenta-dia" className={estilos.bloque} titulo="Cuéntame tu día" icono="book"
           accion={<Chip tono={hoyGuardada ? 'exito' : 'neutro'}>{hoyGuardada ? 'Hoy guardada' : 'Hoy pendiente'}</Chip>}>
+          {conRelato.length === 0 && !sucio && (
+            <EjemploVacio titulo="Así puede verse una jornada" lineas={[EJEMPLOS.jornada.relato, `Salió bien: ${EJEMPLOS.jornada.b1}; ${EJEMPLOS.jornada.b2}; ${EJEMPLOS.jornada.b3}.`, `No salió: ${EJEMPLOS.jornada.no_salio}`, `Mejora para mañana: ${EJEMPLOS.jornada.mejora_manana}`]}
+              onUsar={() => { editar(EJEMPLOS.jornada); enfocarFormulario(); }} />
+          )}
           <form className={estilos.form} onSubmit={guardar}>
             <label className={estilos.campo}>Fecha
               <input id="j-fecha" type="date" value={f.fecha} onChange={e => elegir(e.target.value)} />

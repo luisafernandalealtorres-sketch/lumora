@@ -1,0 +1,13 @@
+/* Tarjeta de ejemplo para pantallas vacías: apagada y con borde punteado, para que no se confunda con un dato real. Solo tokens --ds-*. */
+.ejemplo { display: grid; gap: var(--ds-space-2); margin-top: var(--ds-space-4); padding: var(--ds-space-4); background: var(--ds-bg-2); border: 1px dashed var(--ds-border-strong); border-radius: var(--ds-radius-md); color: var(--ds-text-2); text-align: left; }
+.cabeza { display: flex; flex-wrap: wrap; align-items: center; gap: var(--ds-space-2); }
+.aviso { font-size: var(--ds-text-xs); color: var(--ds-text-2); }
+.titulo { margin: 0; font-size: var(--ds-text-md); font-weight: 600; color: var(--ds-text-2); overflow-wrap: anywhere; }
+.lineas { display: grid; gap: var(--ds-space-1); margin: 0; padding: 0; list-style: none; font-size: var(--ds-text-sm); }
+.lineas li { margin: 0; padding: 0; border: 0; display: list-item; list-style: none; overflow-wrap: anywhere; }
+.boton {
+  justify-self: start; min-height: 44px; padding: 0 var(--ds-space-4); font: inherit; font-weight: 600;
+  color: var(--ds-text); background: var(--ds-surface); border: 1px solid var(--ds-border-strong); border-radius: var(--ds-radius-md); cursor: pointer;
+}
+.boton:hover { background: var(--ds-bg-2); }
+.boton:focus-visible { outline: 2px solid var(--ds-focus); outline-offset: 2px; }

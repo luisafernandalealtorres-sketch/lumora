@@ -3,6 +3,8 @@ import { useMemo, useState } from 'react';
 import Card from '@/components/ui/Card';
 import Chip from '@/components/ui/Chip';
 import EmptyState from '@/components/ui/EmptyState';
+import EjemploVacio from '@/components/ui/EjemploVacio';
+import { EJEMPLOS } from '@/lib/domain/ejemplos';
 import Pantalla from '@/components/ui/Pantalla';
 import ProgressBar from '@/components/ui/ProgressBar';
 import { createClient } from '@/lib/supabase/client';
@@ -183,6 +185,16 @@ export default function FinanzasPanel({ userId, frentes, gastos: g0, ingresos: i
   }
 
   // ---- Presentación
+  function usarEjemploGasto() {
+    setFg({ ...fg, lugar: EJEMPLOS.gasto.lugar, categoria: EJEMPLOS.gasto.categoria, valor: EJEMPLOS.gasto.valor });
+    setTimeout(() => document.getElementById('g-lugar')?.focus(), 0);
+  }
+
+  function usarEjemploRecurrente() {
+    setFr({ ...fr, ...EJEMPLOS.recurrente });
+    setTimeout(() => document.getElementById('r-nombre')?.focus(), 0);
+  }
+
   function elegirVista(id) {
     setVista(id);
     try {
@@ -320,7 +332,12 @@ export default function FinanzasPanel({ userId, frentes, gastos: g0, ingresos: i
                       </div>
                     </li>
                   ))}</ul>
-                ) : <EmptyState compacto icono="wallet" titulo="Sin movimientos" descripcion="Registra tu primer gasto con el formulario." />}
+                ) : (
+                  <>
+                    <EmptyState compacto icono="wallet" titulo="Sin movimientos" descripcion="Registra tu primer gasto con el formulario." />
+                    <EjemploVacio titulo={`${EJEMPLOS.gasto.lugar} · ${EJEMPLOS.gasto.categoria}`} lineas={['$ 25.000, de hoy']} onUsar={usarEjemploGasto} />
+                  </>
+                )}
               </Card>
             </div>
             <Card as="section" id="fin-nuevo-gasto" titulo="Nuevo gasto" icono="plus" className={estilos.bloque}>
@@ -399,7 +416,12 @@ export default function FinanzasPanel({ userId, frentes, gastos: g0, ingresos: i
                   </li>
                 );
               })}</ul>
-            ) : <EmptyState compacto icono="calendar" titulo="Sin pagos recurrentes" descripcion="Agrega arriendo, servicios, suscripciones o aportes para que te avise antes de que venzan." />}
+            ) : (
+              <>
+                <EmptyState compacto icono="calendar" titulo="Sin pagos recurrentes" descripcion="Agrega arriendo, servicios, suscripciones o aportes para que te avise antes de que venzan." />
+                <EjemploVacio titulo={EJEMPLOS.recurrente.nombre} lineas={['$ 90.000 · cada 5 del mes · Servicios']} onUsar={usarEjemploRecurrente} />
+              </>
+            )}
             <form className={estilos.form} onSubmit={nuevoRecurrente}>
               <div className={estilos.dos}>
                 <label className={estilos.campo}>Nombre<input id="r-nombre" value={fr.nombre} onChange={e => setFr({ ...fr, nombre: e.target.value })} placeholder="Google One" /></label>

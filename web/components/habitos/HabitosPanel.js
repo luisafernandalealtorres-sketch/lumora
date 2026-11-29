@@ -4,6 +4,7 @@ import Link from 'next/link';
 import Card from '@/components/ui/Card';
 import Chip from '@/components/ui/Chip';
 import EmptyState from '@/components/ui/EmptyState';
+import EjemploVacio from '@/components/ui/EjemploVacio';
 import ErrorState from '@/components/ui/ErrorState';
 import Icon from '@/components/ui/Icon';
 import Ring from '@/components/ui/Ring';
@@ -16,6 +17,7 @@ import { fechaBogota, inicioSemana, sumarDias, etiquetaFecha } from '@/lib/domai
 import { traducirError, duracionLegible, formatoReloj } from '@/lib/domain/temporizador';
 import { ContextoTemporizador } from '@/components/timer/TemporizadorProvider';
 import { DIAS_CORTOS, hayOcurrencia, ocurrenciasEntre, tiempoVigente, textoProgramacion, versionVigente, estadoDeFecha, wellbeing } from '@/lib/domain/habitos';
+import { EJEMPLOS } from '@/lib/domain/ejemplos';
 import estilos from './Habitos.module.css';
 
 const hora = iso => new Date(iso).toLocaleString('es-CO', { day: 'numeric', month: 'short', hour: 'numeric', minute: '2-digit', timeZone: 'America/Bogota' });
@@ -37,6 +39,7 @@ export default function HabitosPanel({ servicio: inyectado = null }) {
   const [aviso, setAviso] = useState(null);
   const [ocupado, setOcupado] = useState(false);
   const [creando, setCreando] = useState(false);
+  const [ejemplo, setEjemplo] = useState(null);       // ejemplo copiado al formulario de crear (null = formulario vacío)
   const [enLinea, setEnLinea] = useState(true);
   const temp = useContext(ContextoTemporizador);   // solo lectura, para mostrar el temporizador en vivo; null fuera del shell
   const hoy = fechaBogota();
@@ -162,12 +165,15 @@ export default function HabitosPanel({ servicio: inyectado = null }) {
         </aside>
 
         <div className={estilos.principal}>
-          {creando && <FormularioCrear ocupado={ocupado} hoy={hoy} onCrear={async v => { const r = await accion(() => servicio.crear(v), 'Hábito creado.'); if (r.ok) setCreando(false); return r; }} />}
+          {creando && <FormularioCrear key={ejemplo ? 'ejemplo' : 'vacio'} inicial={ejemplo} ocupado={ocupado} hoy={hoy} onCrear={async v => { const r = await accion(() => servicio.crear(v), 'Hábito creado.'); if (r.ok) { setCreando(false); setEjemplo(null); } return r; }} />}
           <Card as="section" id="habitos-hoy" titulo={`Hoy · ${etiquetaFecha(hoy)}`} icono="check" className={estilos.bloque}>
             {activos.length === 0 ? (
+              <>
               <EmptyState icono="heart" titulo="Aún no tienes hábitos nuevos" descripcion="Crea el primero para empezar a registrar tu tiempo. Los hábitos de Salud existentes no se modifican.">
                 {!creando && <button type="button" className={`${estilos.boton} ${estilos.primario}`} onClick={() => setCreando(true)}><Icon name="plus" size={18} /> Crear tu primer hábito</button>}
               </EmptyState>
+              {!creando && <EjemploVacio titulo={EJEMPLOS.habito.nombre} lineas={['Se registra a mano, todos los días, meta de 30 minutos.']} onUsar={() => { setEjemplo(EJEMPLOS.habito); setCreando(true); }} />}
+              </>
             ) : (
               <ul className={estilos.listaHabitos}>
                 {activos.map(h => (
@@ -390,9 +396,9 @@ function CamposProgramacion({ v, set }) {
   );
 }
 
-function FormularioCrear({ ocupado, hoy, onCrear }) {
+function FormularioCrear({ ocupado, hoy, onCrear, inicial = null }) {
   const vacio = { nombre: '', modo: 'manual', frecuencia: 'diaria', dias: [], minutos: '30' };
-  const [v, setV] = useState(vacio);
+  const [v, setV] = useState(inicial ? { ...vacio, ...inicial } : vacio);
   const valido = v.nombre.trim() && Number(v.minutos) > 0 && (v.frecuencia === 'diaria' || v.dias.length > 0);
   return (
     <Card as="section" id="habitos-crear" titulo="Nuevo hábito" icono="plus" className={estilos.bloque}>
