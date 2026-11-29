@@ -77,7 +77,6 @@ begin
 
   -- Tablas que escribe la tarea programada de las 6:00 a. m. (con user_id explícito)
   insert into agenda_hoy (user_id, fecha, inicio, fin, titulo, detalle) values (uid, current_date, now(), now() + interval '1 hour', m||'evento', 'd');
-  insert into correos_hoy (user_id, fecha, remitente, asunto, resumen, etiqueta, urgente) values (uid, current_date, m||'remitente', 'asunto', 'r', 'Acción', true);
   insert into resumen_dia (user_id, fecha, texto) values (uid, current_date, m||'resumen')
     on conflict (user_id, fecha) do update set texto = excluded.texto;
 

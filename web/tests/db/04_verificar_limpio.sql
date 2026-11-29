@@ -12,8 +12,8 @@ with esperado(slug, nombre, grupo, orden) as (values
   ('hogar','Hogar','personal',8),
   ('personal','Personal general','personal',9),
   ('salud','Salud','personal',10))
-select 'filas en las 18 tablas de datos (esperado 0)' as control,
-       ((select count(*) from public.pendientes)+(select count(*) from public.metas)+(select count(*) from public.hitos)+(select count(*) from public.gastos)+(select count(*) from public.ingresos)+(select count(*) from public.presupuestos)+(select count(*) from public.recurrentes)+(select count(*) from public.deudas)+(select count(*) from public.jornadas)+(select count(*) from public.habitos)+(select count(*) from public.habito_registros)+(select count(*) from public.medidas)+(select count(*) from public.objetivos_salud)+(select count(*) from public.biblioteca)+(select count(*) from public.notas)+(select count(*) from public.agenda_hoy)+(select count(*) from public.correos_hoy)+(select count(*) from public.resumen_dia))::text as resultado
+select 'filas en las 17 tablas de datos (esperado 0)' as control,
+       ((select count(*) from public.pendientes)+(select count(*) from public.metas)+(select count(*) from public.hitos)+(select count(*) from public.gastos)+(select count(*) from public.ingresos)+(select count(*) from public.presupuestos)+(select count(*) from public.recurrentes)+(select count(*) from public.deudas)+(select count(*) from public.jornadas)+(select count(*) from public.habitos)+(select count(*) from public.habito_registros)+(select count(*) from public.medidas)+(select count(*) from public.objetivos_salud)+(select count(*) from public.biblioteca)+(select count(*) from public.notas)+(select count(*) from public.agenda_hoy)+(select count(*) from public.resumen_dia))::text as resultado
 union all select 'frentes idénticos a lo aprobado (esperado 10)', count(*)::text from esperado e join public.frentes f using (slug, nombre, grupo, orden)
 union all select 'total de frentes (esperado 10)', count(*)::text from public.frentes
 union all select 'usuarios (esperado 1)', count(*)::text from auth.users;

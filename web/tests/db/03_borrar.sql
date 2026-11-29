@@ -35,7 +35,6 @@ begin
   delete from biblioteca where titulo like '[PRUEBA-CRUD]%';
   delete from notas where titulo like '[PRUEBA-CRUD]%' or titulo like '[PRUEBA-FRENTES]%';
   delete from agenda_hoy where titulo like '[PRUEBA-CRUD]%';
-  delete from correos_hoy where remitente like '[PRUEBA-CRUD]%';
   delete from resumen_dia where texto like '[PRUEBA-CRUD]%';
 
   execute 'reset role';
