@@ -1,5 +1,8 @@
 'use client';
 import { useMemo } from 'react';
+import { useFrenteActivo } from '@/components/shell/useFrenteActivo';
+import { filtrarHome } from '@/lib/domain/filtroHome';
+import { nombreFrenteActivo } from '@/lib/domain/frenteActivo';
 import { esNegocio } from '@/lib/format';
 import { FUENTES_HOME, estadoFuente } from '@/lib/domain/fuentes';
 import { estadoAgenda, haceCuanto, eventosDeHoy } from '@/lib/domain/agenda';
@@ -16,6 +19,7 @@ import HoyPrioridades from './HoyPrioridades';
 import AgendaHoy from './AgendaHoy';
 import CorreosHoy from './CorreosHoy';
 import AccesosRapidos from './AccesosRapidos';
+import FiltroActivo from './FiltroActivo';
 import estilos from './Home.module.css';
 
 // Home, centro de control (diseño aprobado 05_HOME_CENTRO_DE_CONTROL). Recibe los datos heredados ya leídos en el servidor
@@ -25,18 +29,24 @@ export default function HomeApp({ datos, errores, frentes }) {
   const { hoy, hora, fechaLarga, ahoraMs } = datos;
   const err = nombre => errores.includes(nombre);
 
+  // Frente activo (?frente=…): `d` son los datos ya filtrados; `datos` quedan completos para decidir los estados honestos y el mapa.
+  const { frente, quitar } = useFrenteActivo();
+  const filtro = useMemo(() => filtrarHome(datos, frente), [datos, frente]);
+  const d = filtro.datos;
+  const nombreFiltro = nombreFrenteActivo(frente);
+
   const calc = useMemo(() => {
-    const pend = datos.pendientes ?? [];
+    const pend = d.pendientes ?? [];
     const resumenPend = resumenPendientes({ pendientes: pend, hoy });
     const prioridades = prioridadesHoy({ pendientes: pend, hoy, limite: 5 });
-    const metas = avanceMetas({ metas: datos.metas ?? [], hitos: datos.hitos ?? [], pendientes: pend });
-    const gastos = resumenGastos({ gastos: datos.gastos ?? [], presupuestos: datos.presupuestos ?? [], mes: hoy.slice(0, 7), esNegocio });
+    const metas = avanceMetas({ metas: d.metas ?? [], hitos: d.hitos ?? [], pendientes: pend });
+    const gastos = resumenGastos({ gastos: d.gastos ?? [], presupuestos: d.presupuestos ?? [], mes: hoy.slice(0, 7), esNegocio });
     const jornada = resumenJornada({ fechas: datos.jornadas ?? [], hoy });
     const habitos = resumenHabitosSalud({ habitos: datos.habitos ?? [], registros: datos.registrosHabitos ?? [], hoy });
-    const recurrentes = recurrentesProximos({ recurrentes: datos.recurrentes ?? [], hoy });
-    const actividad = actividadReciente({ pendientes: pend, notas: datos.notas, biblioteca: datos.biblioteca, jornadas: datos.jornadas, limite: 8 });
+    const recurrentes = recurrentesProximos({ recurrentes: d.recurrentes ?? [], hoy });
+    const actividad = actividadReciente({ pendientes: pend, notas: d.notas, biblioteca: datos.biblioteca, jornadas: datos.jornadas, limite: 8 });
     return { resumenPend, prioridades, metas, gastos, jornada, habitos, recurrentes, actividad };
-  }, [datos, hoy]);
+  }, [d, datos, hoy]);
 
   const fase3Ok = f3.estado === 'ok';
   const mapa = useMemo(() => mapaFrentes({
@@ -46,22 +56,24 @@ export default function HomeApp({ datos, errores, frentes }) {
 
   const alertas = useMemo(() => generarAlertas({
     hoy, hora,
-    pendientes: err('pendientes') ? undefined : datos.pendientes,
+    pendientes: err('pendientes') ? undefined : d.pendientes,
     metas: err('metas') || err('hitos') || err('pendientes') ? undefined : calc.metas,
     gastos: err('gastos') || err('presupuestos') ? undefined : calc.gastos,
     recurrentes: err('recurrentes') ? undefined : calc.recurrentes,
     jornada: err('jornadas') ? undefined : calc.jornada,
-    mapa: err('pendientes') ? undefined : mapa,
+    // Las alertas que comparan frentes entre sí no tienen sentido con un solo frente: con filtro activo no se usan.
+    mapa: err('pendientes') || frente ? undefined : mapa,
     errores,
-  }), [datos, calc, mapa, errores, hoy, hora]); // eslint-disable-line react-hooks/exhaustive-deps
+  }), [d, calc, mapa, frente, errores, hoy, hora]); // eslint-disable-line react-hooks/exhaustive-deps
 
   const conError = (fuente, filas, nombre) => estadoFuente({ fuente, filas, error: err(nombre) ? true : null });
   const estResumen = conError(FUENTES_HOME.resumen, datos.resumen, 'resumen');
   // Agenda: estado honesto según la última sincronización de los calendarios (ver lib/domain/agenda.js).
   const manana = sumarDias(hoy, 1);
-  const agendaHoy = (datos.agenda ?? []).filter(e => e.fecha === hoy);
-  const agendaManana = eventosDeHoy((datos.agenda ?? []).filter(e => e.fecha === manana));
-  const infoAgenda = estadoAgenda({ filas: err('agenda') ? null : agendaHoy, fuentes: datos.agendaFuentes, error: err('agenda') ? true : null, ahoraMs });
+  const agendaHoyTodos = (datos.agenda ?? []).filter(e => e.fecha === hoy);          // sin filtrar: decide el estado honesto
+  const agendaHoy = (d.agenda ?? []).filter(e => e.fecha === hoy);                    // lo que se muestra (con el filtro de frente)
+  const agendaManana = eventosDeHoy((d.agenda ?? []).filter(e => e.fecha === manana));
+  const infoAgenda = estadoAgenda({ filas: err('agenda') ? null : agendaHoyTodos, fuentes: datos.agendaFuentes, error: err('agenda') ? true : null, ahoraMs });
   const notaAgenda = [
     infoAgenda.ultima && infoAgenda.estado !== 'error' ? `sincronizada ${haceCuanto(infoAgenda.ultima, ahoraMs)}` : null,
     infoAgenda.pendientes.length ? `falta conectar: ${infoAgenda.pendientes.join(', ')}` : null,
@@ -87,22 +99,23 @@ export default function HomeApp({ datos, errores, frentes }) {
     <div className={estilos.pagina}>
       <Encabezado fechaLarga={fechaLarga} hora={hora} resumenEstado={estResumen} resumenTexto={datos.resumen?.texto} alerta={alertaDestacada} />
       {f3.estado === 'fase3_no_activada' && <NotaFase3 />}
+      {filtro.activo && <FiltroActivo nombre={nombreFiltro} ocultos={filtro.ocultos} onQuitar={quitar} />}
       <div className={estilos.rejilla}>
         <div className={estilos.aFocus}><BloqueFocus /></div>
         <div className={estilos.aPulso}><BloqueLifePulse f3={f3} /></div>
         <div className={estilos.aProximas}><ProximasAcciones alertas={alertas} /></div>
         <div className={`${estilos.aAgenda} ${estilos.colAgenda}`}>
-          <AgendaHoy hoy={eventosDeHoy(agendaHoy)} manana={agendaManana} info={infoAgenda} nota={notaAgenda} />
-          <CorreosHoy correos={datos.correos ?? []} info={infoCorreos} nota={notaCorreos} ahoraMs={ahoraMs} />
+          <AgendaHoy hoy={eventosDeHoy(agendaHoy)} manana={agendaManana} info={infoAgenda} nota={notaAgenda} filtro={filtro.activo ? { nombre: nombreFiltro, ocultos: filtro.ocultos.agenda } : null} />
+          <CorreosHoy correos={d.correos ?? []} info={infoCorreos} nota={notaCorreos} ahoraMs={ahoraMs} filtro={filtro.activo ? { nombre: nombreFiltro, ocultos: filtro.ocultos.correos } : null} />
         </div>
         <div className={estilos.aHoy}>
           <HoyPrioridades
             prioridades={calc.prioridades} resumen={calc.resumenPend} errorPendientes={err('pendientes')}
-            frentes={frentes} pendientesInicial={datos.pendientes ?? []} metas={(datos.metas ?? []).filter(m => m.estado === 'activa')}
-            actividad={calc.actividad} ahoraMs={ahoraMs}
+            frentes={frentes} pendientesInicial={d.pendientes ?? []} metas={(d.metas ?? []).filter(m => m.estado === 'activa')}
+            actividad={calc.actividad} ahoraMs={ahoraMs} filtro={filtro.activo ? { nombre: nombreFiltro, hayOtros: filtro.ocultos.pendientes > 0 } : null}
           />
         </div>
-        <div className={estilos.aMapa}><MapaFrentes mapa={mapa} errores={errores} f3Estado={f3.estado} filtroFrente={null} /></div>
+        <div className={estilos.aMapa}><MapaFrentes mapa={mapa} errores={errores} f3Estado={f3.estado} filtroFrente={frente} /></div>
         <div className={estilos.aResumen}>
           <ResumenEjecutivo pend={calc.resumenPend} metas={calc.metas} gastos={calc.gastos} jornada={calc.jornada} habitos={calc.habitos} errores={erroresKpi} />
         </div>

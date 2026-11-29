@@ -48,8 +48,10 @@ export default function Privacidad() {
         Cuando la persona le hace una pregunta a Lu, la aplicación envía a Anthropic (el proveedor del modelo de IA, mediante su API) la pregunta y solo
         los fragmentos de información necesarios para responderla: por ejemplo pendientes, agenda, gastos, notas y, en el caso de los correos, remitente,
         asunto y fragmento. Anthropic los procesa para generar la respuesta; según las condiciones de su API, no los usa para entrenar sus modelos.
-        Hay temas que se dejan fuera del asistente a propósito y nunca se envían. El asistente solo lee y propone: cualquier cambio (por ejemplo crear
-        pendientes o guardar un recuerdo) lo aprueba la persona antes de hacerse. La conversación no se guarda.
+        Hay temas que se dejan fuera del asistente a propósito y nunca se envían. El asistente solo lee y propone: cualquier cambio (crear o marcar como
+        hechos los pendientes, registrar gastos, guardar la jornada, el plan de la semana, algo en la Biblioteca o un recuerdo) lo revisa y aprueba la persona
+        antes de hacerse. La conversación no se guarda. Si la persona usa el dictado por voz, el audio lo procesa el servicio de reconocimiento de voz del propio
+        navegador (en Chrome, el de Google); la aplicación no recibe ni guarda el audio, solo el texto que el navegador devuelve.
       </p>
 
       <h2>Uso limitado de la información de Google</h2>

@@ -20,7 +20,7 @@ test('hay archivos del shell que revisar', () => {
 
 test('ningún archivo del shell consulta datos ni hace peticiones', () => {
   for (const f of archivosShell) {
-    if (f === 'AssistantDrawer.js') continue;   // el asistente es la excepción acotada: ver la prueba siguiente
+    if (f === 'AssistantDrawer.js' || f === 'TarjetasLu.js') continue;   // el asistente y sus tarjetas son la excepción acotada: ver las pruebas siguientes
     const js = sinComentarios(leer(`components/shell/${f}`));
     assert.ok(!/\.from\(|\.rpc\(|\.insert\(|\.update\(|\.delete\(|\.upsert\(/.test(js), `${f} contiene una operación de datos`);
     assert.ok(!/\bfetch\(|XMLHttpRequest|axios/.test(js), `${f} hace una petición de red`);
@@ -31,7 +31,7 @@ test('solo useSalir usa Supabase, y solo para cerrar sesión', () => {
   for (const f of archivosShell) {
     const js = sinComentarios(leer(`components/shell/${f}`));
     const usa = /lib\/supabase|@supabase|createClient/.test(js);
-    assert.equal(usa, f === 'useSalir.js' || f === 'AssistantDrawer.js', `${f}: uso de Supabase inesperado`);
+    assert.equal(usa, f === 'useSalir.js' || f === 'AssistantDrawer.js' || f === 'TarjetasLu.js', `${f}: uso de Supabase inesperado`);
   }
   const salir = sinComentarios(leer('components/shell/useSalir.js'));
   assert.match(salir, /auth\.signOut\(\)/);
@@ -46,6 +46,18 @@ test('el asistente solo habla con /api/asistente y solo toca su propia memoria',
   assert.ok(tablas.length > 0 && tablas.every(t => ['asistente_memoria', 'pendientes', 'frentes'].includes(t)), 'solo su memoria, los frentes (lectura) y crear pendientes aprobados');
   assert.ok(!/from\('pendientes'\)\.(delete|select)/.test(js), 'sobre pendientes solo inserta');
   assert.ok(!/\.update\(|\.upsert\(|\.rpc\(/.test(js));
+});
+
+test('las tarjetas de aprobación de Lu solo guardan lo permitido: nunca borran, y cada tabla tiene una sola operación esperada', () => {
+  const js = sinComentarios(leer('components/shell/TarjetasLu.js'));
+  assert.ok(!/\bfetch\(|from\('[^']+'\)\s*\.delete\(|\.rpc\(/.test(js), 'sin red, sin borrar filas, sin funciones');
+  const tablas = [...js.matchAll(/\.from\('([^']+)'\)/g)].map(m => m[1]).sort();
+  assert.deepEqual([...new Set(tablas)], ['biblioteca', 'gastos', 'jornadas', 'pendientes']);
+  assert.match(js, /from\('pendientes'\)\.update\(\{ hecho: true, hecho_en/, 'pendientes: solo marcar como hechos');
+  assert.match(js, /from\('gastos'\)\.insert\(/);
+  assert.match(js, /from\('biblioteca'\)\.insert\(/);
+  assert.match(js, /from\('jornadas'\)\.upsert\(/);
+  assert.ok(!/update\(\{[^}]*(texto|frente|fecha_limite)/.test(js), 'no cambia otros datos de los pendientes');
 });
 
 test('la lógica de dominio del shell es pura: sin React, sin Supabase, sin red', () => {

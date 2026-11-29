@@ -10,7 +10,7 @@ export const PARAMETRO = 'frente';
  * Life Pulse (solo el indicador Balance; Execution y Wellbeing no tienen frente definido y no se filtran).
  * Un módulo se agrega aquí solo cuando de verdad filtra su contenido.
  */
-export const MODULOS_CON_FILTRO = ['atencion', 'life-pulse'];
+export const MODULOS_CON_FILTRO = ['atencion', 'life-pulse', 'mi-dia'];
 
 /** Id de frente válido (de los seis) o null. 'sin-asignar' no se puede elegir como filtro. */
 export function frenteDeParametro(valor) {
@@ -37,6 +37,18 @@ export function busquedaConFrente(busqueda, id) {
 export function enlaceConFrente(ruta, frenteId) {
   const valido = frenteDeParametro(frenteId);
   return valido ? `${ruta}?${PARAMETRO}=${valido}` : ruta;
+}
+
+const NOTAS_DE_FILTRO = {
+  'mi-dia': 'Home muestra solo el frente elegido en agenda, correos, pendientes, metas, gastos y notas. Focus, Life Pulse, hábitos y jornada no tienen frente y no cambian.',
+};
+
+/** Texto del selector de frente para una pantalla: dice exactamente qué filtra y qué no. */
+export function notaDeFiltro(idElemento) {
+  if (NOTAS_DE_FILTRO[idElemento]) return NOTAS_DE_FILTRO[idElemento];
+  return aplicaFiltro(idElemento)
+    ? 'Esta pantalla muestra solo el frente elegido.'
+    : 'Esta pantalla aún no aplica el filtro de frente: el contenido no cambia. El frente se guarda y se aplicará cuando se rediseñe.';
 }
 
 /** ¿La pantalla (id de elemento de navegación) aplica el filtro de frente? */

@@ -1,4 +1,4 @@
-// sincronizar-agenda: lee de Google Calendar (SOLO LECTURA) los eventos de hoy y de mañana de los calendarios activos
+// sincronizar-agenda: lee de Google Calendar (SOLO LECTURA) los eventos de hoy y de los 7 días siguientes de los calendarios activos
 // y los reemplaza en `agenda_hoy`. La llama pg_cron a las 6:00, 12:00 y 17:00 (hora de Bogotá) con un secreto que vive en el Vault.
 // verify_jwt = false: se autentica con el encabezado `x-sync-secret`, que se valida contra la base (nunca en el código).
 // Nunca escribe tokens en los registros ni en la respuesta. Guarda solo título, hora, detalle corto y origen.
@@ -70,8 +70,9 @@ Deno.serve(async (req: Request) => {
   const ahora = new Date();
   const hoy = fechaBogota(ahora);
   const manana = sumarDias(hoy, 1);
+  const ultimoDia = sumarDias(hoy, 7);   // Home muestra hoy y mañana; Lu usa la semana completa para la revisión del domingo
   const desde = `${hoy}T00:00:00-05:00`;
-  const hasta = `${sumarDias(hoy, 2)}T00:00:00-05:00`;
+  const hasta = `${sumarDias(hoy, 8)}T00:00:00-05:00`;
 
   const { data: fuentes, error: errFuentes } = await supabase
     .from('calendarios_fuente')
@@ -105,7 +106,7 @@ Deno.serve(async (req: Request) => {
           .map((e: any) => normalizarEvento({ evento: e, calendarioId: f.calendario_id, fuentes: [f], ahoraIso: ahora.toISOString() }))
           .filter(Boolean);
         const { error } = await supabase.rpc('agenda_reemplazar', {
-          p_user_id: f.user_id, p_calendario_id: f.calendario_id, p_desde: hoy, p_hasta: manana, p_filas: filas,
+          p_user_id: f.user_id, p_calendario_id: f.calendario_id, p_desde: hoy, p_hasta: ultimoDia, p_filas: filas,
         });
         if (error) throw new Error('guardado_fallido');
         resumen.push({ nombre: f.nombre, hoy: filas.filter((r: any) => r.fecha === hoy).length, manana: filas.filter((r: any) => r.fecha === manana).length });

@@ -1,7 +1,7 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import {
-  PARAMETRO, MODULOS_CON_FILTRO, frenteDeParametro, frenteDeBusqueda, busquedaConFrente, enlaceConFrente, aplicaFiltro, nombreFrenteActivo,
+  PARAMETRO, MODULOS_CON_FILTRO, frenteDeParametro, frenteDeBusqueda, busquedaConFrente, enlaceConFrente, aplicaFiltro, nombreFrenteActivo, notaDeFiltro,
 } from '../lib/domain/frenteActivo.js';
 import { FRENTES_DISENO } from '../lib/domain/frentesMap.js';
 
@@ -34,9 +34,17 @@ test('enlaceConFrente conserva el frente y no inventa uno', () => {
   assert.equal(PARAMETRO, 'frente');
 });
 
-test('ningún módulo heredado aplica el filtro todavía (no se simula filtrado)', () => {
-  assert.deepEqual(MODULOS_CON_FILTRO, ['atencion', 'life-pulse']);
-  for (const id of ['mi-dia', 'panel', 'metas', 'finanzas', 'gastos', 'salud', 'jornada', 'biblioteca', 'cerebro']) assert.equal(aplicaFiltro(id), false);
+test('solo las pantallas que de verdad filtran lo aplican (no se simula filtrado)', () => {
+  assert.deepEqual(MODULOS_CON_FILTRO, ['atencion', 'life-pulse', 'mi-dia']);
+  for (const id of ['panel', 'metas', 'finanzas', 'gastos', 'salud', 'jornada', 'biblioteca', 'cerebro']) assert.equal(aplicaFiltro(id), false);
+});
+
+test('la nota del selector dice exactamente qué filtra cada pantalla', () => {
+  assert.match(notaDeFiltro('mi-dia'), /agenda, correos, pendientes, metas, gastos y notas/);
+  assert.match(notaDeFiltro('mi-dia'), /hábitos y jornada no tienen frente y no cambian/);
+  assert.equal(notaDeFiltro('atencion'), 'Esta pantalla muestra solo el frente elegido.');
+  assert.match(notaDeFiltro('finanzas'), /aún no aplica el filtro de frente/);
+  assert.match(notaDeFiltro(undefined), /aún no aplica el filtro de frente/);
 });
 
 test('nombre del frente activo', () => {

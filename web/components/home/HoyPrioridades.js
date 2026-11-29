@@ -48,7 +48,7 @@ function AltaRapida({ frentes }) {
 
 // E. Hoy: prioridades (vencidos, vencen hoy y los abiertos más antiguos), «Todos los pendientes» (componente heredado intacto),
 // y la actividad reciente (la agenda y los correos tienen su propia tarjeta: AgendaHoy y CorreosHoy). Sin registros, el bloque es compacto y útil.
-export default function HoyPrioridades({ prioridades, resumen, errorPendientes, frentes, pendientesInicial, metas, actividad, ahoraMs }) {
+export default function HoyPrioridades({ prioridades, resumen, errorPendientes, frentes, pendientesInicial, metas, actividad, ahoraMs, filtro = null }) {
   const router = useRouter();
   const [hechos, setHechos] = useState({});          // optimista: id → hecho
   const [error, setError] = useState(null);
@@ -66,6 +66,7 @@ export default function HoyPrioridades({ prioridades, resumen, errorPendientes, 
       accion={!errorPendientes && resumen.estado === 'datos' ? <Chip tono="neutro" tamano="sm">{resumen.completadosHoy} completados hoy</Chip> : null}>
       <h3 className={estilos.subtitulo}>Prioridades</h3>
       {errorPendientes ? <BloqueEstado estado="error_lectura" detalle="No se pudieron leer los pendientes." />
+        : sinPendientes && filtro?.hayOtros ? <BloqueEstado estado="sin_registros" compacto detalle={`No tienes pendientes de ${filtro.nombre}. Los de otros frentes no se muestran con este filtro.`} />
         : sinPendientes ? (
           <>
             <BloqueEstado estado="sin_registros" compacto detalle="Aún no tienes pendientes." />

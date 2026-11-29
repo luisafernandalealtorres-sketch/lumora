@@ -6,6 +6,8 @@ import Chip from '@/components/ui/Chip';
 import { createClient } from '@/lib/supabase/client';
 import { filasParaCrear, PRIORIDADES, MAX_TEXTO_TAREA } from '@/lib/asistente/tareas';
 import { migas } from '@/lib/domain/navegacion';
+import { claseReconocimiento, IDIOMA_DICTADO, unirDictado, textoDeResultados, mensajeErrorDictado } from '@/lib/domain/dictado';
+import { TarjetaCompletar, TarjetaGastos, TarjetaJornada, TarjetaPlan, TarjetaBiblioteca } from './TarjetasLu';
 import { nombreFrenteActivo } from '@/lib/domain/frenteActivo';
 import {
   estadoAsistente, puedeEnviar, FUTURO_ASISTENTE, leerEventos, mensajeDeError, estadoDeError, textoConsulta, textoPresupuesto, bloquesDeTexto,
@@ -41,6 +43,11 @@ export default function AssistantDrawer() {
   const [frentes, setFrentes] = useState([]);            // { slug, nombre } para asignar
   const [errorTareas, setErrorTareas] = useState('');
   const [creadas, setCreadas] = useState('');
+  const [acciones, setAcciones] = useState([]);          // otras propuestas de Lu (completar, gastos, jornada, plan, biblioteca), pendientes de tu decisión
+  const reco = useRef(null);
+  const [hayVoz, setHayVoz] = useState(false);           // el navegador tiene dictado por voz
+  const [dictando, setDictando] = useState(false);
+  const [errorVoz, setErrorVoz] = useState('');
 
   useEffect(() => {
     const mq = window.matchMedia('(max-width: 767px)');
@@ -65,10 +72,12 @@ export default function AssistantDrawer() {
   }, [asistenteAbierto, modal, cerrar]);
 
   // Al cerrar el panel se corta la respuesta en curso y la conversación se descarta.
+  useEffect(() => { setHayVoz(!!claseReconocimiento(window)); }, []);
   useEffect(() => {
     if (asistenteAbierto) return;
     abortar.current?.abort();
-    setMensajes([]); setTexto(''); setEstado('disponible'); setConsulta(''); setError(''); setAviso(''); setPropuestas([]); setVerMemoria(false); setTarjetas([]); setErrorTareas(''); setCreadas('');
+    reco.current?.abort?.();
+    setMensajes([]); setTexto(''); setEstado('disponible'); setConsulta(''); setError(''); setAviso(''); setPropuestas([]); setVerMemoria(false); setTarjetas([]); setErrorTareas(''); setCreadas(''); setAcciones([]); setErrorVoz('');
   }, [asistenteAbierto]);
 
   const cargarMemoria = useCallback(async () => {
@@ -116,6 +125,7 @@ export default function AssistantDrawer() {
           else if (ev.tipo === 'texto' && typeof ev.delta === 'string') { huboTexto = true; setConsulta(''); setMensajes(m => m.map((x, i) => (i === m.length - 1 ? { ...x, content: x.content + ev.delta } : x))); }
           else if (ev.tipo === 'propuesta_memoria' && typeof ev.texto === 'string') setPropuestas(p => [...p, { id: `${Date.now()}-${p.length}`, texto: ev.texto, estado: 'pendiente' }]);
           else if (ev.tipo === 'propuesta_tareas' && Array.isArray(ev.tareas)) setTarjetas(t => [...t, { id: `${Date.now()}-${t.length}`, dudas: Array.isArray(ev.dudas) ? ev.dudas : [], items: ev.tareas.map((x, i) => ({ k: i, incluir: true, texto: x.texto, frente: x.frente ?? '', fecha_limite: x.fecha_limite ?? '', prioridad: x.prioridad })) }]);
+          else if (['propuesta_completar', 'propuesta_gastos', 'propuesta_jornada', 'propuesta_plan', 'propuesta_biblioteca'].includes(ev.tipo)) setAcciones(a => [...a, { id: `${Date.now()}-${a.length}`, tipo: ev.tipo, propuesta: ev }]);
           else if (ev.tipo === 'rechazo') setError('No puedo ayudar con eso.');
           else if (ev.tipo === 'cortada') setError('La respuesta quedó incompleta. Pídeme que continúe o hazme la pregunta más corta.');
           else if (ev.tipo === 'aviso' && ev.codigo === 'uso_no_registrado') setAviso('No pude registrar el costo de esta respuesta.');
@@ -145,6 +155,28 @@ export default function AssistantDrawer() {
     setPropuestas(ps => ps.filter(x => x.id !== p.id));
     cargarMemoria();
   }
+
+  function alternarDictado() {
+    if (dictando) { reco.current?.stop?.(); return; }
+    const Clase = claseReconocimiento(window);
+    if (!Clase) return;
+    setErrorVoz('');
+    const r = new Clase();
+    r.lang = IDIOMA_DICTADO; r.interimResults = true; r.continuous = false;
+    const base = texto;
+    r.onresult = ev => setTexto(unirDictado(base, textoDeResultados(ev.results)));
+    r.onerror = ev => setErrorVoz(mensajeErrorDictado(ev.error));
+    r.onend = () => setDictando(false);
+    reco.current = r;
+    setDictando(true);
+    try { r.start(); } catch { setDictando(false); }
+  }
+
+  const cerrarAccion = (id, mensaje) => {
+    setAcciones(a => a.filter(x => x.id !== id));
+    if (mensaje) setCreadas(mensaje);
+    router.refresh();
+  };
 
   function cambiarTarea(idTarjeta, k, cambios) {
     setTarjetas(ts => ts.map(t => (t.id === idTarjeta ? { ...t, items: t.items.map(x => (x.k === k ? { ...x, ...cambios } : x)) } : t)));
@@ -276,6 +308,14 @@ export default function AssistantDrawer() {
               </div>
             </div>
           ))}
+          {acciones.map(a => {
+            const comunes = { key: a.id, propuesta: a.propuesta, onListo: m => cerrarAccion(a.id, m), onDescartar: () => cerrarAccion(a.id, '') };
+            if (a.tipo === 'propuesta_completar') return <TarjetaCompletar {...comunes} />;
+            if (a.tipo === 'propuesta_gastos') return <TarjetaGastos {...comunes} frentes={frentes} />;
+            if (a.tipo === 'propuesta_jornada') return <TarjetaJornada {...comunes} />;
+            if (a.tipo === 'propuesta_plan') return <TarjetaPlan {...comunes} />;
+            return <TarjetaBiblioteca {...comunes} />;
+          })}
           {errorTareas && <p className={estilos.error} role="alert">{errorTareas}</p>}
           {creadas && <p className={estilos.aviso} role="status">{creadas}</p>}
 
@@ -317,6 +357,13 @@ export default function AssistantDrawer() {
             onChange={e => setTexto(e.target.value)}
             onKeyDown={e => { if (e.key === 'Enter' && !e.shiftKey && !e.nativeEvent.isComposing) { e.preventDefault(); enviar(); } }}
           />
+          {hayVoz && (
+            <button type="button" className={estilos.mic} aria-pressed={dictando} disabled={bloqueado || ocupado}
+              aria-label={dictando ? 'Dejar de dictar' : 'Dictar con la voz (el navegador envía el audio a su servicio de voz)'} onClick={alternarDictado}>
+              <Icon name="mic" size={18} /> {dictando ? 'Escuchando… pulsa para parar' : 'Dictar'}
+            </button>
+          )}
+          {errorVoz && <p className={estilos.error} role="alert">{errorVoz}</p>}
           <button type="submit" className={estilos.enviar} disabled={bloqueado || ocupado || !texto.trim()}>{ocupado ? 'Respondiendo…' : 'Enviar'}</button>
         </form>
       </aside>

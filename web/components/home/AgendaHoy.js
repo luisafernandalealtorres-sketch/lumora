@@ -26,7 +26,7 @@ function Eventos({ eventos }) {
 // Agenda de hoy: tarjeta propia, solo agenda. Los estados son honestos (ver lib/domain/agenda.js):
 // con datos, día libre real, desactualizada, no conectada o error. «Mañana» es plegable.
 //   hoy / manana: eventos ya ordenados · info: resultado de estadoAgenda · nota: texto de sincronización
-export default function AgendaHoy({ hoy, manana, info, nota }) {
+export default function AgendaHoy({ hoy, manana, info, nota, filtro = null }) {
   const n = hoy.length;
   return (
     <Card as="section" id="home-agenda" titulo="Agenda de hoy" icono="calendar" className={estilos.bloque}
@@ -35,6 +35,7 @@ export default function AgendaHoy({ hoy, manana, info, nota }) {
         : info.estado === 'no_conectada' ? <BloqueEstado estado="no_conectada" detalle="Ningún calendario se ha sincronizado todavía. Esto no significa que no tengas eventos." />
         : info.estado === 'desactualizada' ? <BloqueEstado estado="no_conectada" detalle="La última sincronización es vieja, así que no sabemos si hoy tienes eventos." />
         : info.estado === 'sin_registros' ? <p className={estilos.nota}>Día libre: sin eventos en los calendarios sincronizados.</p>
+        : filtro && hoy.length === 0 ? <p className={estilos.nota}>Sin eventos de {filtro.nombre} hoy.{filtro.ocultos > 0 ? ` Hay ${filtro.ocultos} de otros frentes o sin asignar que no se muestran.` : ''}</p>
         : <Eventos eventos={hoy} />}
 
       {info.estado === 'datos' && info.vencida && <p className={estilos.nota} role="note">Esta agenda puede estar desactualizada.</p>}

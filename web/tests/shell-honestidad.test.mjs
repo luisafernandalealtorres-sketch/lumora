@@ -18,8 +18,8 @@ test('el asistente no simula respuestas: todo viene del servidor y se bloquea si
 
 test('el filtro de frente avisa cuando la pantalla no lo aplica', () => {
   const js = leer('components/shell/FrenteControl.js');
-  assert.match(js, /pantallaAplica/);
-  assert.match(js, /aún no aplica el filtro de frente/);
+  assert.match(js, /notaDeFiltro/);
+  assert.match(leer('lib/domain/frenteActivo.js'), /aún no aplica el filtro de frente/);
 });
 
 test('el selector de frente ofrece "Todos" y los seis frentes y marca el seleccionado con algo más que color', () => {

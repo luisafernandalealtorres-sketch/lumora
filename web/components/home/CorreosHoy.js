@@ -25,7 +25,7 @@ function Lista({ items, ahoraMs }) {
 
 // Correos para revisar: no leídos de la bandeja de entrada (solo lectura). Estados honestos, como la agenda (ver lib/domain/correos.js).
 //   correos: filas de correos_recientes · info: resultado de estadoCorreos · nota: texto de sincronización
-export default function CorreosHoy({ correos, info, nota, ahoraMs }) {
+export default function CorreosHoy({ correos, info, nota, ahoraMs, filtro = null }) {
   const { items, mas, total } = correosVisibles(correos);
   return (
     <Card as="section" id="home-correos" titulo="Correos para revisar" icono="mail" className={estilos.bloque}
@@ -34,6 +34,7 @@ export default function CorreosHoy({ correos, info, nota, ahoraMs }) {
         : info.estado === 'no_conectada' ? <BloqueEstado estado="no_conectada" detalle={info.sinSincronizar ? 'Los correos están activados pero todavía no se han sincronizado. Esto no significa que no tengas correos.' : 'Ninguna cuenta tiene activados los correos. Actívalos en Conexiones. Esto no significa que no tengas correos.'} />
         : info.estado === 'desactualizada' ? <BloqueEstado estado="no_conectada" detalle="La última sincronización es vieja, así que no sabemos si tienes correos por revisar." />
         : info.estado === 'sin_registros' ? <p className={estilos.nota}>Bandeja al día: sin correos sin leer en las cuentas sincronizadas.</p>
+        : filtro && total === 0 ? <p className={estilos.nota}>Sin correos sin leer de {filtro.nombre}.{filtro.ocultos > 0 ? ` Hay ${filtro.ocultos} de otros frentes o sin asignar que no se muestran.` : ''}</p>
         : <Lista items={items} ahoraMs={ahoraMs} />}
 
       {info.estado === 'datos' && info.vencida && <p className={estilos.nota} role="note">Esta lista puede estar desactualizada.</p>}

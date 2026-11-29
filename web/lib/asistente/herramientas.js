@@ -2,6 +2,7 @@
 // aplica igual que en la app), quita los frentes excluidos y devuelve un resumen corto: lo que se devuelve viaja a Anthropic,
 // así que se limita en filas y en texto. Ninguna escribe nada. `proponer_recuerdo` solo PROPONE: no guarda.
 import { normalizarTareas, normalizarDudas, MAX_TAREAS } from './tareas.js';
+import { normalizarGastos, normalizarJornada, normalizarPlan, normalizarBiblioteca, idsValidos, MAX_GASTOS } from './acciones.js';
 import { estadoCorreos, correosVisibles } from '../domain/correos.js';
 import { resumenPendientes, prioridadesHoy, avanceMetas, resumenGastos } from '../domain/resumen.js';
 import { sumarDias } from '../domain/fechas.js';
@@ -38,10 +39,10 @@ export const HERRAMIENTAS = [
   },
   {
     name: 'consultar_agenda',
-    description: 'Eventos de la agenda (Google Calendar, solo lectura) de hoy, de mañana o de ambos días, con su frente y la hora de la última sincronización.',
+    description: 'Eventos de la agenda (Google Calendar, solo lectura) de hoy, de mañana, de ambos días o de la semana (hoy y los 7 días siguientes), con su frente y la hora de la última sincronización.',
     input_schema: {
       type: 'object',
-      properties: { dia: { type: 'string', enum: ['hoy', 'manana', 'ambos'], description: 'Por defecto ambos.' } },
+      properties: { dia: { type: 'string', enum: ['hoy', 'manana', 'ambos', 'semana'], description: 'Por defecto ambos. «semana» para planear la semana o la revisión del domingo.' } },
       additionalProperties: false,
     },
     strict: true,
@@ -56,6 +57,90 @@ export const HERRAMIENTAS = [
         limite: { type: 'integer', description: 'Cuántos devolver, de 1 a 15. Por defecto 8.' },
       },
       required: ['frente', 'limite'],
+      additionalProperties: false,
+    },
+    strict: true,
+  },
+  {
+    name: 'proponer_completar_pendientes',
+    description: 'Propone a Luisa marcar como HECHOS uno o varios pendientes abiertos. NO los marca: muestra una tarjeta que ella aprueba. Usa los ids que devuelve consultar_pendientes; no inventes ids.',
+    input_schema: {
+      type: 'object',
+      properties: { ids: { type: 'array', items: { type: 'string' }, description: 'Ids (uuid) de los pendientes abiertos, hasta 20.' } },
+      required: ['ids'],
+      additionalProperties: false,
+    },
+    strict: true,
+  },
+  {
+    name: 'proponer_gastos',
+    description: 'Propone registrar uno o varios gastos que Luisa te contó o te pegó (por ejemplo de un recibo escrito). NO los guarda: muestra una tarjeta que ella revisa y aprueba. Solo gastos que ella dijo; no inventes valores.',
+    input_schema: {
+      type: 'object',
+      properties: {
+        gastos: {
+          type: 'array',
+          description: `De 1 a ${MAX_GASTOS} gastos.`,
+          items: {
+            type: 'object',
+            properties: {
+              fecha: { type: ['string', 'null'], description: 'AAAA-MM-DD; null si no la dijo (se usa hoy).' },
+              lugar: { type: 'string', description: 'Dónde o en qué, de 2 a 80 caracteres.' },
+              categoria: { type: 'string', description: 'Comida, Transporte, Servicios, Salud, Entretenimiento, Compras u Otros.' },
+              valor_cop: { type: 'number', description: 'Valor en pesos colombianos, entero y mayor que 0.' },
+              frente: { type: ['string', 'null'], description: 'Slug exacto de la lista de frentes asignables, o null si no está claro.' },
+            },
+            required: ['fecha', 'lugar', 'categoria', 'valor_cop', 'frente'],
+            additionalProperties: false,
+          },
+        },
+      },
+      required: ['gastos'],
+      additionalProperties: false,
+    },
+    strict: true,
+  },
+  {
+    name: 'proponer_jornada',
+    description: 'Propone guardar la jornada (el relato de la noche) de Luisa. NO la guarda: muestra una tarjeta que ella revisa y aprueba. El relato son sus palabras, no las tuyas; salio_bien son hasta 3 cosas que ELLA contó o que los datos muestran.',
+    input_schema: {
+      type: 'object',
+      properties: {
+        fecha: { type: ['string', 'null'], description: 'AAAA-MM-DD de ese día; null para hoy.' },
+        relato: { type: 'string', description: 'Cómo le fue, con sus palabras, de 5 a 1500 caracteres.' },
+        salio_bien: { type: 'array', items: { type: 'string' }, description: 'Hasta 3 cosas que salieron bien.' },
+        no_salio: { type: ['string', 'null'], description: 'Lo que no salió como esperaba y por qué, o null.' },
+        mejora_manana: { type: ['string', 'null'], description: 'Una cosa concreta para mejorar mañana, o null.' },
+      },
+      required: ['fecha', 'relato', 'salio_bien', 'no_salio', 'mejora_manana'],
+      additionalProperties: false,
+    },
+    strict: true,
+  },
+  {
+    name: 'proponer_plan_semana',
+    description: 'Propone guardar el plan de la semana de Luisa (sus 3 prioridades, qué evitar y cómo repartir los días). NO lo guarda: muestra una tarjeta que ella aprueba.',
+    input_schema: {
+      type: 'object',
+      properties: { texto: { type: 'string', description: 'El plan, de 5 a 3000 caracteres, en lista corta.' } },
+      required: ['texto'],
+      additionalProperties: false,
+    },
+    strict: true,
+  },
+  {
+    name: 'proponer_biblioteca',
+    description: 'Propone guardar en la Biblioteca un artículo, video o libro que Luisa te pegó o te contó, con un resumen de 5 líneas y etiquetas. NO lo guarda: muestra una tarjeta que ella aprueba. No puedes abrir enlaces: usa solo lo que ella escribió.',
+    input_schema: {
+      type: 'object',
+      properties: {
+        titulo: { type: 'string', description: 'Título, de 2 a 200 caracteres.' },
+        fuente: { type: ['string', 'null'], description: 'Autor, sitio o enlace que ella dio; null si no lo dio.' },
+        tipo: { type: 'string', enum: ['articulo', 'video', 'libro', 'otro'] },
+        resumen: { type: 'string', description: 'Resumen de unas 5 líneas con las ideas principales.' },
+        etiquetas: { type: 'array', items: { type: 'string' }, description: 'De 2 a 5 etiquetas cortas en minúsculas.' },
+      },
+      required: ['titulo', 'fuente', 'tipo', 'resumen', 'etiquetas'],
       additionalProperties: false,
     },
     strict: true,
@@ -176,6 +261,11 @@ export async function ejecutarHerramienta(nombre, entrada, ctx) {
       case 'consultar_jornada': return ok(await consultarJornada(e, ctx));
       case 'proponer_recuerdo': return proponerRecuerdo(e, ctx);
       case 'proponer_tareas': return proponerTareas(e, ctx);
+      case 'proponer_completar_pendientes': return await proponerCompletar(e, ctx);
+      case 'proponer_gastos': return proponerGastos(e, ctx);
+      case 'proponer_jornada': return proponerJornada(e, ctx);
+      case 'proponer_plan_semana': return proponerPlan(e, ctx);
+      case 'proponer_biblioteca': return proponerBiblioteca(e, ctx);
       default: return { contenido: salida({ error: 'herramienta_desconocida' }), esError: true };
     }
   } catch {
@@ -217,7 +307,7 @@ async function resumenDelDia(ctx) {
   return {
     fecha: ctx.hoy,
     pendientes: { abiertos: r.abiertos, vencidos: r.vencidos, vencen_hoy: r.vencenHoy, completados_hoy: r.completadosHoy,
-      mas_urgentes: p.items.map(x => ({ texto: recortar(x.texto, 120), frente: ctx.nombreFrente(x.frente), motivo: x.motivo })) },
+      mas_urgentes: p.items.map(x => ({ id: x.id, texto: recortar(x.texto, 120), frente: ctx.nombreFrente(x.frente), motivo: x.motivo })) },
     agenda: { hoy: eventos.filter(x => x.fecha === ctx.hoy), manana: eventos.filter(x => x.fecha === manana), ...(await sincronizacion(ctx)) },
   };
 }
@@ -235,15 +325,16 @@ async function consultarPendientes(e, ctx) {
   filas.sort((a, b) => String(a.fecha_limite ?? '9999').localeCompare(String(b.fecha_limite ?? '9999')));
   return {
     total: filas.length,
-    pendientes: filas.slice(0, limite).map(f => ({ texto: recortar(f.texto, 160), frente: ctx.nombreFrente(f.frente), fecha_limite: f.fecha_limite, hecho: f.hecho })),
+    pendientes: filas.slice(0, limite).map(f => ({ id: f.id, texto: recortar(f.texto, 160), frente: ctx.nombreFrente(f.frente), fecha_limite: f.fecha_limite, hecho: f.hecho })),
     ...(filas.length === 0 ? { nota: 'Sin registros con esos criterios.' } : {}),
   };
 }
 
 async function consultarAgenda(e, ctx) {
-  const dia = ['hoy', 'manana', 'ambos'].includes(e.dia) ? e.dia : 'ambos';
+  const dia = ['hoy', 'manana', 'ambos', 'semana'].includes(e.dia) ? e.dia : 'ambos';
   const manana = sumarDias(ctx.hoy, 1);
-  const desde = dia === 'manana' ? manana : ctx.hoy, hasta = dia === 'hoy' ? ctx.hoy : manana;
+  const desde = dia === 'manana' ? manana : ctx.hoy;
+  const hasta = dia === 'hoy' ? ctx.hoy : dia === 'semana' ? sumarDias(ctx.hoy, 7) : manana;
   const eventos = await eventosDe(ctx, desde, hasta);
   return { eventos, ...(eventos.length === 0 ? { nota: 'Sin eventos sincronizados en ese rango.' } : {}), ...(await sincronizacion(ctx)) };
 }
@@ -357,4 +448,45 @@ function proponerTareas(e, ctx) {
   if (tareas.length === 0) return { contenido: salida({ error: 'sin_tareas', detalle: 'No llegó ninguna tarea válida (de 3 a 200 caracteres cada una).' }), esError: true };
   ctx.emitir?.({ tipo: 'propuesta_tareas', tareas, dudas });
   return { contenido: salida({ estado: 'propuesta_mostrada', cantidad: tareas.length, descartadas, maximo: MAX_TAREAS, detalle: 'Se le mostró a Luisa una tarjeta para revisarlas. Solo se crean si ella las aprueba; no las des por creadas.' }), esError: false };
+}
+
+// ---------------------------------------------------------------- Otras acciones (solo proponen: la tarjeta la aprueba Luisa)
+const propuesta = (cantidad, extra = {}) => ({ contenido: salida({ estado: 'propuesta_mostrada', ...(cantidad == null ? {} : { cantidad }), ...extra, detalle: 'Se le mostró a Luisa una tarjeta para revisarla. Solo se guarda si ella la aprueba; no lo des por hecho.' }), esError: false });
+const invalida = (error, detalle) => ({ contenido: salida({ error, detalle }), esError: true });
+
+async function proponerCompletar(e, ctx) {
+  const ids = idsValidos(e.ids);
+  if (!ids.length) return invalida('sin_ids', 'No llegó ningún id válido. Usa los ids que devuelve consultar_pendientes.');
+  const abiertos = (await pendientesDe(ctx)).filter(p => !p.hecho && ids.includes(String(p.id).toLowerCase()));
+  if (!abiertos.length) return invalida('sin_coincidencias', 'Ninguno de esos ids es un pendiente abierto de Luisa.');
+  ctx.emitir?.({ tipo: 'propuesta_completar', pendientes: abiertos.map(p => ({ id: p.id, texto: recortar(p.texto, 160), frente: p.frente })) });
+  return propuesta(abiertos.length);
+}
+
+function proponerGastos(e, ctx) {
+  const { gastos, descartados } = normalizarGastos(e.gastos, { frentesValidos: ctx.frentesValidos ?? [], hoy: ctx.hoy });
+  if (!gastos.length) return invalida('sin_gastos', 'No llegó ningún gasto válido (lugar de 2 a 80 caracteres y valor mayor que 0).');
+  ctx.emitir?.({ tipo: 'propuesta_gastos', gastos, descartados });
+  return propuesta(gastos.length, { descartados });
+}
+
+function proponerJornada(e, ctx) {
+  const jornada = normalizarJornada(e, { hoy: ctx.hoy, desde: sumarDias(ctx.hoy, -14) });
+  if (!jornada) return invalida('jornada_invalida', 'El relato necesita al menos 5 caracteres.');
+  ctx.emitir?.({ tipo: 'propuesta_jornada', jornada });
+  return propuesta(null, { fecha: jornada.fecha });
+}
+
+function proponerPlan(e, ctx) {
+  const texto = normalizarPlan(e.texto);
+  if (!texto) return invalida('plan_invalido', 'El plan necesita al menos 5 caracteres.');
+  ctx.emitir?.({ tipo: 'propuesta_plan', texto });
+  return propuesta(null);
+}
+
+function proponerBiblioteca(e, ctx) {
+  const item = normalizarBiblioteca(e);
+  if (!item) return invalida('item_invalido', 'El título necesita de 2 a 200 caracteres.');
+  ctx.emitir?.({ tipo: 'propuesta_biblioteca', item });
+  return propuesta(null);
 }

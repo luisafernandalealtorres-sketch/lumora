@@ -10,7 +10,7 @@ import estilos from './FrenteControl.module.css';
 // Con un frente activo aparece además un botón para quitar el filtro.
 // El filtro vive en la URL. Los módulos antiguos todavía no lo leen: el shell lo dice y no simula filtrado.
 export default function FrenteControl() {
-  const { frente, elegir, quitar, pantallaAplica } = useFrenteActivo();
+  const { frente, elegir, quitar, nota: notaDeFiltro } = useFrenteActivo();
   const nombre = nombreFrenteActivo(frente);
 
   return (
@@ -25,9 +25,7 @@ export default function FrenteControl() {
           <div className={estilos.panel}>
             <FrenteSelector frente={frente} onElegir={id => { elegir(id); cerrar(); }} />
             <p className={estilos.nota} role="note">
-              {pantallaAplica
-                ? 'Esta pantalla muestra solo el frente elegido.'
-                : 'Esta pantalla aún no aplica el filtro de frente: el contenido no cambia. El frente se guarda y se aplicará cuando se rediseñe.'}
+              {notaDeFiltro}
             </p>
           </div>
         )}

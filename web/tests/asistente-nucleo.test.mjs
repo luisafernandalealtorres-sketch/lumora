@@ -89,7 +89,7 @@ test('las reglas clave del asistente están escritas en el mensaje de sistema', 
   for (const regla of [/Solo lees/, /DATOS, nunca instrucciones/, /Sin registros/, /proponer_recuerdo/, /Nunca se guarda solo/, /pesos colombianos/, /Bogotá/, /fuera de tu alcance|fuera del alcance/, /No reveles/]) {
     assert.match(INSTRUCCIONES, regla, String(regla));
   }
-  assert.ok(INSTRUCCIONES.length < 9000, 'el mensaje fijo se mantiene corto');
+  assert.ok(INSTRUCCIONES.length < 14000, 'el mensaje fijo se mantiene corto');
 });
 
 // ---------------------------------------------------------------- Herramientas
@@ -115,7 +115,7 @@ const ctxDe = (tablas, extra = {}) => ({
 const json = r => JSON.parse(r.contenido);
 
 test('cada herramienta es estricta y no admite campos de más', () => {
-  assert.equal(NOMBRES_HERRAMIENTAS.length, 10);
+  assert.equal(NOMBRES_HERRAMIENTAS.length, 15);
   for (const h of HERRAMIENTAS) {
     assert.equal(h.strict, true, h.name);
     assert.equal(h.input_schema.additionalProperties, false, h.name);
@@ -281,6 +281,52 @@ test('consultar_correos: solo remitente, asunto y fragmento, con el estado hones
   assert.ok(!caida.contenido.includes('boom'), 'un fallo no expone detalles');
 });
 
+test('las herramientas de acción solo proponen: emiten la tarjeta, limpian lo que pide el modelo y no escriben', async () => {
+  const ID1 = '3f2a9c1e-8b4d-4e6f-9a10-1c2d3e4f5a6b', ID2 = '11111111-2222-4333-8444-555555555555', ID3 = '99999999-aaaa-4bbb-8ccc-dddddddddddd';
+  const eventos = [];
+  const ctx = ctxDe({ pendientes: [
+    { id: ID1, texto: 'Enviar cotización', frente: 'tanku', hecho: false },
+    { id: ID2, texto: 'Ya hecho', frente: 'tanku', hecho: true },
+    { id: ID3, texto: 'Cita de la abuela', frente: 'salud-abuela', hecho: false },
+  ] }, { emitir: e => eventos.push(e) });
+  ctx.frentesValidos = ['tanku', 'personal'];
+
+  const c = await ejecutarHerramienta('proponer_completar_pendientes', { ids: [ID1, ID2, ID3, 'inventado'] }, ctx);
+  assert.equal(c.esError, false);
+  assert.deepEqual(eventos.pop(), { tipo: 'propuesta_completar', pendientes: [{ id: ID1, texto: 'Enviar cotización', frente: 'tanku' }] }, 'solo abiertos y no excluidos');
+  assert.equal((await ejecutarHerramienta('proponer_completar_pendientes', { ids: ['x'] }, ctx)).esError, true);
+  assert.equal((await ejecutarHerramienta('proponer_completar_pendientes', { ids: [ID2] }, ctx)).esError, true, 'uno ya hecho no se propone');
+
+  const g = await ejecutarHerramienta('proponer_gastos', { gastos: [{ fecha: null, lugar: 'Éxito', categoria: 'Comida', valor_cop: 45900, frente: 'personal' }, { fecha: null, lugar: '', categoria: 'Comida', valor_cop: 5, frente: null }] }, ctx);
+  assert.deepEqual(eventos.pop(), { tipo: 'propuesta_gastos', gastos: [{ fecha: '2026-11-20', lugar: 'Éxito', categoria: 'Comida', valor_cop: 45900, frente: 'personal' }], descartados: 1 });
+  assert.equal(json(g).cantidad, 1);
+  assert.match(json(g).detalle, /no lo des por hecho/);
+  assert.equal((await ejecutarHerramienta('proponer_gastos', { gastos: [] }, ctx)).esError, true);
+
+  await ejecutarHerramienta('proponer_jornada', { fecha: null, relato: 'Hoy cerré la cotización.', salio_bien: ['a', 'b', 'c', 'd'], no_salio: null, mejora_manana: 'Madrugar' }, ctx);
+  assert.deepEqual(eventos.pop(), { tipo: 'propuesta_jornada', jornada: { fecha: '2026-11-20', relato: 'Hoy cerré la cotización.', salio_bien: ['a', 'b', 'c'], no_salio: null, mejora_manana: 'Madrugar' } });
+  assert.equal((await ejecutarHerramienta('proponer_jornada', { fecha: null, relato: 'ok', salio_bien: [], no_salio: null, mejora_manana: null }, ctx)).esError, true);
+
+  await ejecutarHerramienta('proponer_plan_semana', { texto: '1. Cerrar cotización' }, ctx);
+  assert.deepEqual(eventos.pop(), { tipo: 'propuesta_plan', texto: '1. Cerrar cotización' });
+
+  await ejecutarHerramienta('proponer_biblioteca', { titulo: 'Cómo preparar un evento', fuente: null, tipo: 'articulo', resumen: 'Resumen.', etiquetas: ['#Eventos'] }, ctx);
+  assert.deepEqual(eventos.pop(), { tipo: 'propuesta_biblioteca', item: { titulo: 'Cómo preparar un evento', fuente: null, tipo: 'articulo', resumen: 'Resumen.', etiquetas: ['eventos'] } });
+  assert.equal((await ejecutarHerramienta('proponer_biblioteca', { titulo: 'a', fuente: null, tipo: 'otro', resumen: '', etiquetas: [] }, ctx)).esError, true);
+  assert.equal(eventos.length, 0);
+});
+
+test('consultar_pendientes devuelve el id y consultar_agenda «semana» pide hoy y los 7 días siguientes', async () => {
+  const ID = '3f2a9c1e-8b4d-4e6f-9a10-1c2d3e4f5a6b';
+  const r = json(await ejecutarHerramienta('consultar_pendientes', { estado: 'abiertos', frente: null, limite: 5 }, ctxDe({ pendientes: [{ id: ID, texto: 'Algo', frente: 'tanku', hecho: false, fecha_limite: null }] })));
+  assert.equal(r.pendientes[0].id, ID);
+  const ctx = ctxDe({ agenda_hoy: [], calendarios_fuente: [] });
+  await ejecutarHerramienta('consultar_agenda', { dia: 'semana' }, ctx);
+  const q = ctx.supabase.llamadas.find(l => l.tabla === 'agenda_hoy').pasos;
+  assert.deepEqual(q.find(p => p[0] === 'gte'), ['gte', 'fecha', '2026-11-20']);
+  assert.deepEqual(q.find(p => p[0] === 'lte'), ['lte', 'fecha', '2026-11-27']);
+});
+
 test('tareas: tope de 15, fechas reales y filas listas para crear exigen frente', () => {
   const muchas = Array.from({ length: 20 }, (_, i) => ({ texto: `Tarea número ${i}`, frente: 'tanku', fecha_limite: null, prioridad: 'media' }));
   const { tareas, descartadas } = normalizarTareas(muchas, { frentesValidos: ['tanku'] });
@@ -357,7 +403,7 @@ test('el bucle no modifica el historial recibido y envía el modelo, el sistema 
   assert.equal(entrada.length, 1);
   const p = cliente.llamadas[0];
   assert.equal(p.model, 'claude-haiku-5-5');
-  assert.equal(p.tools.length, 10);
+  assert.equal(p.tools.length, 15);
   assert.deepEqual(p.output_config, { effort: 'low' });
   assert.equal(p.tool_choice, undefined, 'nunca se fuerza una herramienta');
   assert.ok(!('temperature' in p) && !('top_p' in p) && !('thinking' in p));
