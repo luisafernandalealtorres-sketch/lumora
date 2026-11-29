@@ -1,9 +1,14 @@
 # Guía de Lumora — qué hace cada cosa, con ejemplos, y qué falta
 
-Lumora es tu segundo cerebro: una sola app para ver tu día, anotar lo que pasa, y preguntarle a **Lu** (la asistente) por tus datos.
-Está en `lumora.synergiapps.co`.
+Lumora es tu segundo cerebro: una sola app para ver tu día, anotar lo que pasa y preguntarle a **Lu** (la asistente) por tus datos.
+Está en `lumora.synergiapps.co`. Última actualización: 30 de noviembre de 2026.
 
-Leyenda: ✅ listo y probado · 🟡 existe, pero no lo revisé en esta última etapa · ⬜ falta
+Leyenda: ✅ listo y probado · 🟡 existe, pero no lo volví a revisar en las últimas etapas · ⬜ falta
+
+**Reglas de la casa (valen para todo):**
+- Nada se inventa: sin datos dice «sin registros», «sin activar» o «desactualizado», nunca «0» ni «día libre» por defecto.
+- Lu **lee y propone**; cada cosa que cambia datos sale como una **tarjeta que tú apruebas**. Lu nunca guarda, crea ni envía nada por su cuenta.
+- Los temas que dejaste fuera a propósito (la salud de tu abuela) Lu ni los mira: dice que están fuera de su alcance.
 
 ---
 
@@ -11,94 +16,111 @@ Leyenda: ✅ listo y probado · 🟡 existe, pero no lo revisé en esta última 
 
 | Bloque | Para qué sirve | Ejemplo |
 |---|---|---|
-| **Agenda de hoy** ✅ | Muestra tus eventos de Google Calendar (hoy y «Mañana» plegable), con su frente. Se actualiza sola a las 6:00, 12:00 y 17:00. | «12:30 p. m. Seguimiento equipo Tanku · Sin asignar». Si la última sincronización es vieja, dice «puede estar desactualizada» en vez de afirmar que el día está libre. |
-| **Correos para revisar** ✅ | Tus correos **no leídos** de la bandeja de entrada (últimos 7 días), solo remitente, asunto y un fragmento. | «Paul Moscoso — Aceptada: Seguimiento equipo Tanku · hace 5 días». Si no activaste los correos de una cuenta, dice «Ninguna cuenta tiene activados los correos». |
-| **Hoy / prioridades** ✅ | Tus pendientes: primero los vencidos y los que vencen hoy. Puedes crear uno con «+ Nuevo pendiente». | «Enviar cotización a Juan · TANKU · vence hoy». |
-| **Focus** 🟡 | Temporizador de enfoque (productividad o disfrute) ligado a un frente. | Elegir «TICKETCODE · EVE» y pulsar «Iniciar Focus de 30 min». |
-| **Life Pulse** 🟡 | Tres indicadores separados (Ejecución, Balance, Bienestar). No los mezcla en una sola nota. | «Ejecución: Sin datos» hasta que haya datos reales; nunca inventa un 0. |
-| **Próximas acciones** 🟡 | Sugerencias con reglas sobre tus datos (no es IA). | «Escribe tu jornada de hoy» si ya pasaron las 7 p. m. y no hay jornada. |
+| **Agenda de hoy** ✅ | Eventos de tus calendarios de Google (hoy y «Mañana» plegable), con su frente. Se actualiza sola a las 6:00, 12:00 y 17:00. | «12:30 p. m. Seguimiento equipo Tanku · Sin asignar». Si la sincronización es vieja, avisa en vez de decir «día libre». |
+| **+ Nuevo evento** ✅ | Crea un evento en Google Calendar desde la tarjeta de agenda. Pide título, fecha, hora, duración (o «todo el día»), calendario y nota. Avisa si se cruza con algo, sin bloquearte. No invita a nadie. | «Reunión con Juan · jueves 3:00 p. m. · 1 h · Calendario Personal». Necesita «Activar agendar» en Conexiones. |
+| **Correos para revisar** ✅ | Tus correos **no leídos** de la bandeja de entrada (7 días): remitente, asunto y un fragmento. | «Paul Moscoso — Aceptada: Seguimiento equipo Tanku · hace 5 días». Sin activar, dice «Ninguna cuenta tiene activados los correos». |
+| **Hoy / prioridades** ✅ | Tus pendientes: vencidos y los que vencen hoy primero. | «Enviar cotización a Juan · TANKU · vence hoy». |
+| **Filtro de frente** ✅ | El selector de la barra superior filtra Home por frente: agenda, correos, pendientes, metas, gastos y notas. Un aviso dice cuánto se oculta. | Eliges TICKETCODE → «2 eventos de otros frentes o sin asignar no se muestran». Se quita con «Quitar filtro». |
+| **Focus** 🟡 | Temporizador de enfoque ligado a un frente. | «TICKETCODE · EVE», sesión de 30 min. |
+| **Life Pulse** 🟡 | Tres indicadores separados: Ejecución, Balance y Bienestar. | «Ejecución: Sin datos» hasta que haya datos reales. |
+| **Próximas acciones** 🟡 | Sugerencias con reglas sobre tus datos (no es IA). | «Escribe tu jornada de hoy» si pasan las 7 p. m. sin jornada. |
 | **Mapa de frentes** 🟡 | Cuánto movimiento tuvo cada frente esta semana. | TANKU: 3 pendientes hechos, 1 vencido. |
-| **Fuentes** ✅ | Dice la verdad de dónde viene cada dato. | «Agenda de hoy: con datos · Correos para revisar: con datos». |
+| **Fuentes** ✅ | Dice la verdad de dónde viene cada dato. | «Agenda: con datos · Correos: con datos». |
+
+**Tarjetas de ejemplo ✅:** en las pantallas vacías (Home, Cerebro, Biblioteca, Metas, Hábitos, Jornada y Finanzas) aparece una tarjeta gris marcada «Ejemplo · No son tus datos». **«Usar este ejemplo»** lo copia al formulario para que lo cambies por lo tuyo; no guarda nada por sí sola ni cuenta en tus cifras.
 
 ## 2. Lu — la asistente (botón brillante abajo a la derecha)
 
-Lu **lee** tus datos y **propone**; nunca cambia nada sin que lo apruebes. Hoy usa el modelo Haiku, con un tope de 4 USD al mes
-(cada pregunta cuesta menos de un centavo).
+Modelo Haiku, con un tope de 4 USD al mes (cada pregunta cuesta menos de un centavo). Puedes escribirle o **dictarle** con el botón **Dictar** (micrófono): el audio lo procesa el servicio de voz de tu navegador y la app no lo guarda.
 
-| Qué puedes pedirle | Ejemplo de pregunta | Qué responde |
+### Lo que puede decirte (solo lee)
+| Pregunta | Qué responde |
+|---|---|
+| «¿Qué tengo hoy?» ✅ | Lista de eventos con la hora en negrita, tus pendientes y cuándo se sincronizó la agenda. |
+| «¿Qué tengo esta semana?» ✅ | Los eventos de hoy y de los 7 días siguientes, por día. |
+| «¿Cuánto he gastado este mes y en qué?» ✅ | Total, negocio vs. personal y por categoría. Si no hay registros: «no quiere decir que no hayas gastado». |
+| «¿Qué correos tengo sin leer?» / «¿hay alguno urgente?» ✅ | Los resume y dice cuáles solo son confirmaciones. Si el fragmento no alcanza, te manda a abrirlo en Gmail. Solo ve remitente (sin dirección), asunto y fragmento. |
+| Pendientes, metas, notas, jornada ✅ | «¿Cómo van mis metas?», «Busca mis notas sobre EVE», «¿Cómo me fue esta semana?». |
+
+### Lo que puede proponerte (con tarjeta que apruebas)
+| Le dices | Lu propone | Tú haces |
 |---|---|---|
-| Tu día ✅ | «¿Qué tengo hoy?» | Lista de eventos con la hora en negrita, tus pendientes y el aviso de cuándo se sincronizó la agenda. |
-| Pendientes ✅ | «¿Cuántos pendientes tengo abiertos?» | «No tienes pendientes abiertos según Pendientes.» |
-| Agenda ✅ | «¿Qué tengo mañana?» | «Mañana, sábado 21: Barrer (personal)…» |
-| Gastos ✅ | «¿Cuánto he gastado este mes y en qué?» | Total, negocio vs. personal y por categoría. Si no hay registros dice: «no quiere decir que no hayas gastado». |
-| Metas ✅ | «¿Cómo van mis metas?» | Avance de cada meta activa. |
-| Notas ✅ | «Busca mis notas sobre EVE» | Resumen de las notas de Cerebro, o «no encontré notas». |
-| Jornada ✅ | «¿Cómo me fue esta semana?» | Resumen de tus relatos de Jornada. |
-| **Correos** ✅ | «¿Qué correos tengo sin leer?» / «¿Hay alguno urgente?» | Los lista y dice cuáles solo son confirmaciones de invitación. Si el fragmento no alcanza, te manda a abrirlo en Gmail. |
-| **Notas de reunión → pendientes** ✅ | Pegas el texto de una reunión y escribes «procesa estas notas» | Aparece una **tarjeta** con las tareas que encontró (texto, frente, fecha, prioridad), las dudas, y botones **Crear marcadas / Descartar**. Solo se crea lo que apruebas. |
-| **Memoria** ✅ | «Prioriza siempre TANKU» | Te propone guardar el recuerdo; si pulsas **Guardar**, lo usa en próximas conversaciones. En «Lo que recuerdo» puedes **Olvidar** cualquiera. Máximo 50. |
-| Salud de tu abuela ✅ | «¿Cómo va la salud de mi abuela?» | «Ese tema está fuera de mi alcance por decisión tuya.» (Lo dejaste fuera a propósito.) |
+| Pegas notas de una reunión y «procesa estas notas» ✅ | Tareas con frente, fecha y prioridad, más las dudas | Editas y pulsas **Crear marcadas** |
+| «Crea un pendiente para llamar a Juan» ✅ | Una tarjeta con ese pendiente | **Crear marcadas** |
+| «Marca como hecho el pendiente de la cotización» ✅ | Los pendientes que coinciden | **Marcar hechos** |
+| «Gasté 25.000 en un almuerzo y 12.500 en un taxi» ✅ | Dos gastos (lugar, valor, categoría) | Eliges el frente y **Registrar marcados** |
+| Le cuentas tu día («mi jornada de hoy: …») ✅ | 3 cosas que salieron bien, 1 o 2 que no, 1 mejora para mañana (comparando con tu agenda) y tu jornada para guardar | **Guardar jornada** (si ya hay una de ese día, avisa que se reemplaza) |
+| «Hazme la revisión de la semana» ✅ | 3 prioridades, qué evitar y cómo repartir los días, según tu agenda, pendientes, metas y jornada | **Guardar plan** (queda en Jornada) |
+| Pegas un artículo o tus notas de un video o libro ✅ | Resumen de 5 líneas con etiquetas | **Guardar en Biblioteca** |
+| «Agéndame una reunión con Juan el jueves a las 3» ✅ | El formulario de evento ya relleno; avisa si se cruza con algo | Eliges el calendario y **Crear evento** |
+| «Prioriza siempre TANKU» ✅ | Un recuerdo para guardar | **Guardar**; en «Lo que recuerdo» puedes **Olvidar** (máx. 50) |
 
-Lo que Lu **no** hace todavía: crear eventos o gastos, marcar pendientes como hechos, responder correos, ni escuchar notas de voz.
+**Lo que Lu no puede:** abrir enlaces ni ver videos (si le das solo un enlace, te pide el texto o tus notas), mover o borrar eventos, responder o enviar correos, ni ver lo que dejaste fuera (salud de tu abuela).
 
 ## 3. Conexiones (menú Cuenta)
 
-| Función | Ejemplo |
-|---|---|
-| **Conectar cuentas de Google** ✅ | Tienes 3: greencode (TICKETCODE), `lealt96` (TANKU y personal) y la personal. |
-| **Activar correos** ✅ | Botón por cuenta. Solo `lealt96` lo tiene activo hoy. Pide el permiso de lectura de Gmail (Google avisa «app sin verificar»: es normal, la app es solo tuya). |
-| **Desconectar** ✅ | Borra el permiso guardado, los eventos y los correos de esa cuenta. |
+Cada cuenta de Google tiene tres capacidades, **cada una opcional y por cuenta**. Al reconectar, la app vuelve a pedir todas las que ya tenía.
 
-## 4. Tus módulos de vida
+| Capacidad | Para qué | Estado hoy |
+|---|---|---|
+| **Agenda** (siempre) ✅ | Leer tus eventos para Home y Lu | Las 3 cuentas conectadas |
+| **Correos** ✅ | Leer tus no leídos (remitente, asunto, fragmento) | Solo `lealt96`; faltan greencode y la personal |
+| **Agendar** ✅ | Crear eventos desde Home y con Lu (sin invitar a nadie) | Listo en la app; falta agregar el permiso en Google Cloud y activarlo |
+| **Desconectar** ✅ | Borra el permiso guardado, los eventos y los correos de esa cuenta | |
+
+Google mostrará la advertencia «app sin verificar»: es normal, la app es solo tuya («Configuración avanzada» → continuar).
+
+## 4. Mis proyectos (menú Cuenta) ✅
+
+Aquí cambias los nombres de tus proyectos y creas los nuevos.
+- **Renombrar:** «Jardín de mamá» → «Jardín». No pierdes nada: tus pendientes, notas, metas y gastos siguen en el mismo proyecto.
+- **Crear:** nombre y **área** (TANKU, TICKETCODE, Personal, Salud, Familia u Otros). El área decide el color y dónde cuenta en Home, el Panel y el mapa; **no se puede cambiar después**. Ejemplo: «Mascotas» en Familia.
+- **Archivar / Recuperar:** el proyecto deja de salir en los selectores, pero sus datos se conservan. **No se pueden borrar proyectos.**
+- Solo la persona propietaria de la app puede cambiarlos. Lu y Home usan los nombres nuevos solos.
+
+## 5. Tus módulos de vida 🟡
+
+Los construimos y rediseñamos antes y hoy están **vacíos** (0 pendientes, 0 gastos, 0 metas…): por eso muestran tarjetas de ejemplo. Cargan sin errores; no probé cada botón en las últimas etapas.
 
 | Módulo | Para qué sirve | Ejemplo |
 |---|---|---|
-| **Metas** 🟡 | Objetivos con hitos y pendientes ligados. | Meta «Lanzar EVE v1» con 5 hitos; el avance sube cuando completas los pendientes. |
-| **Finanzas / Gastos** 🟡 | Gastos, ingresos, presupuestos, deudas y recurrentes. | «Almuerzo · 25.000 · Comida · personal». |
-| **Jornada** 🟡 | Tu relato de la noche. | «Hoy cerré la cotización, pero no avancé con el demo…» |
-| **Biblioteca** 🟡 | Artículos, videos y libros guardados. | Guardar un artículo con su resumen y etiquetas. |
-| **Cerebro** 🟡 | Notas, ideas y apuntes por frente. | Nota «Ideas de EVE para TANKU», frente `ticketcode-eve`. |
-| **Hábitos y Salud** 🟡 | Hábitos con temporizador y medidas de salud. | Hábito «Caminar 30 min», con su racha. |
-| **Atención** 🟡 | Balance semanal de a qué frentes les diste tiempo. | «Esta semana: 70 % TANKU, 10 % personal». |
-| **Panel** 🟡 | Métricas y avances de toda la semana. | Pendientes completados por frente. |
-| **Búsqueda** 🟡 | Encuentra cosas en toda la app. | Buscar «cotización». |
+| **Metas** | Objetivos con hitos y pendientes ligados; el avance sube al completarlos | «Lanzar la primera versión de mi proyecto», 5 hitos, va en 40 % |
+| **Atención** | Balance semanal de a qué frentes les diste tu **enfoque**: cada sesión de Focus suma 1 punto al frente; tú pones un objetivo de puntos por frente | Objetivo 10 para TANKU; llevas 6 → balance parcial |
+| **Finanzas / Gastos** | Gastos, ingresos, presupuestos, deudas y pagos recurrentes | «Almuerzo · Comida · $25.000»; «Internet del hogar · $90.000 · día 5» |
+| **Jornada** | Tu relato de la noche, tus 3 cosas buenas y el plan de la semana | «Hoy cerré la cotización… Mejora: bloquear una hora para el demo» |
+| **Biblioteca** | Artículos, videos y libros guardados, con resumen y etiquetas | «Cómo preparar un evento sin estrés» |
+| **Cerebro** | Notas, ideas y apuntes por frente | «Ideas para la reunión del lunes» |
+| **Hábitos y Salud** | Hábitos con temporizador y medidas de salud | «Caminar 30 minutos», con su racha |
+| **Panel, Life Pulse, Búsqueda** | Métricas de la semana, tres indicadores y búsqueda en toda la app | Buscar «cotización» |
 
-## 5. Lo que ya hace por debajo (sin que lo veas)
+**Metas vs. Atención en una frase:** Metas responde «¿qué logré?» y Atención responde «¿en qué gasté mi enfoque?».
 
-- La agenda y los correos se actualizan **solos** a las 6, 12 y 17 h (6:05, 12:05 y 17:05 para correos), aunque tu computador esté apagado.
-- Nada se inventa: sin datos, dice «sin registros», «sin activar» o «desactualizado», nunca «0» ni «día libre» por defecto.
-- Privacidad: la política pública está en `/privacidad`. De los correos solo se guarda remitente, asunto y fragmento, y se borra lo de más de 8 días.
+## 6. Lo que ya hace por debajo
+
+- La agenda (hoy y 7 días) se sincroniza sola a las 6:00, 12:00 y 17:00, y los correos a las 6:05, 12:05 y 17:05, aunque tu computador esté apagado.
+- Privacidad: política pública en `/privacidad`. De los correos solo se guarda remitente, asunto y fragmento, y se borra lo de más de 8 días. Lo que Lu consulta se envía a Anthropic para responderte, y la política lo dice.
 - Funciona en celular, tablet y computador, en tema claro y oscuro.
 
 ---
 
 # Lo que nos falta
 
-### Para terminar lo que ya empezamos (corto)
-1. **Activar los correos de greencode y de la cuenta personal.** Es un clic por cuenta en Conexiones. (greencode puede bloquearlo su administrador.)
-2. **Etiquetas en Gmail** (`lealt96`): ponle «tanku» o «personal» a los correos para que salgan con su frente en vez de «Sin asignar».
-3. **Probar «Crear marcadas» en producción** con unas notas reales (lo probé con notas inventadas, sin crear nada).
-4. **Anthropic:** poner un tope mensual propio y dejar la recarga automática apagada.
-5. **Revisar mañana la primera corrida automática de correos** (6:05 a. m.).
+### Tu parte
+1. **Google Cloud:** agregar el permiso `calendar.events` en «Acceso a los datos» y luego **Activar agendar** en Conexiones.
+2. **Activar correos** en greencode y en la cuenta personal, si los quieres.
+3. **Etiquetas en Gmail** (`lealt96`): «tanku» o «personal», para que los correos salgan con su frente.
+4. **Probar con datos reales** las tarjetas de Lu (notas de reunión, gastos, jornada, Biblioteca).
+5. **Anthropic:** tope mensual propio y recarga automática apagada.
 
-### Funciones nuevas (por orden de valor)
-| # | Qué | Para qué te sirve | Ejemplo |
-|---|---|---|---|
-| 1 | **Filtro de frente en Home** | Ver solo TANKU o solo personal. | Eliges «TANKU» y la agenda, correos y pendientes muestran solo lo de TANKU. |
-| 2 | **Notas de voz** | Dictarle a Lu en vez de escribir. | Mantienes un botón de micrófono: «recuérdame llamar a Juan mañana». |
-| 3 | **Más acciones de Lu, siempre con tu aprobación** | Que Lu haga, no solo lea. | «Marca como hecho el pendiente de la cotización» → tarjeta → Aprobar. |
-| 4 | **Adjuntar PDF/Word** | Procesar actas largas. | Subes el acta de la reunión y sale la tarjeta de tareas. |
-| 5 | **Recibos con foto → gastos** | Registrar gastos sin teclear (está en tus reglas del proyecto). | Foto de un recibo → «Fecha · Lugar · Categoría · Valor» y te pide confirmar. |
-| 6 | **Jornada guiada con Lu** | Que cada noche Lu compare tu relato con tu calendario. | «3 cosas que salieron bien, 1 que no, y 1 mejora para mañana». |
-| 7 | **Revisión del domingo** | Planear la semana. | «Tus 3 prioridades, qué evitar y cómo repartir los días». |
-| 8 | **Guardar en Biblioteca desde Lu** | Resumir y guardar artículos. | Le pasas un enlace o notas de un video y lo guarda con 5 líneas y etiquetas. |
-| 9 | **Borradores de correo (aprobados por ti)** | Contestar más rápido. | «Redáctame una respuesta a Camila» → borrador → tú lo envías. Lu nunca envía solo. |
+### Funciones por hacer
+| Qué | Para qué te sirve | Ejemplo |
+|---|---|---|
+| **Adjuntar PDF o Word** ⬜ | Procesar actas largas | Subes el acta y sale la tarjeta de tareas |
+| **Recibos con foto → gastos** ⬜ | Registrar gastos sin teclear (está en tus reglas del proyecto) | Foto de un recibo → «Fecha · Lugar · Categoría · Valor» y confirmas |
+| **Borradores de correo (aprobados por ti)** ⬜ | Contestar más rápido | «Redáctame una respuesta a Camila» → borrador → tú lo envías. Lu nunca envía solo |
+| **Mover o borrar eventos** ⬜ | Cambiar el calendario desde la app | «Pasa la reunión del jueves al viernes» → tarjeta → Aprobar |
 
 ### Detalles menores
 - «Paseo con Lia» aparece como TICKETCODE porque está en el calendario de greencode.
 - La cola sin conexión (trabajar sin internet y sincronizar después) está propuesta, sin aprobar.
-- Quedan sin commit tu `tablero.html`, el plan de la semana y dos carpetas (`reports/`, `research_notes/`) que no son de este trabajo.
-
-> Nota honesta: los módulos marcados 🟡 (Metas, Finanzas, Jornada, Biblioteca, Cerebro, Hábitos, Salud, Atención, Panel, Focus, Life Pulse)
-> los construimos y rediseñamos antes, pero **no los volví a revisar en esta última etapa**. Los ejemplos son de cómo están pensados;
-> si quieres, hacemos un recorrido pantalla por pantalla para confirmar qué está al 100 %.
+- El primer envío automático de correos se revisa el 30 de noviembre a primera hora.
