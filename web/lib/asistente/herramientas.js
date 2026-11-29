@@ -52,7 +52,7 @@ export const HERRAMIENTAS = [
     input_schema: {
       type: 'object',
       properties: {
-        frente: { type: ['string', 'null'], enum: ['tanku', 'ticketcode', 'personal', 'salud', 'familia', 'otros', null], description: 'Solo los de ese frente, o null para todos.' },
+        frente: { type: ['string', 'null'], description: 'Solo los de ese frente: tanku, ticketcode, personal, salud, familia u otros. null para todos.' },
         limite: { type: 'integer', description: 'Cuántos devolver, de 1 a 15. Por defecto 8.' },
       },
       required: ['frente', 'limite'],
