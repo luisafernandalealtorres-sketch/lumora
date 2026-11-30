@@ -10,7 +10,7 @@ import { claseReconocimiento, IDIOMA_DICTADO, unirDictado, textoDeResultados, me
 import { calendariosEscribibles } from '@/lib/domain/eventos';
 import { prepararImagen, MENSAJES_FOTO } from './prepararImagen';
 import { prepararArchivo, MENSAJES_ARCHIVO } from './prepararArchivo';
-import { TarjetaCompletar, TarjetaGastos, TarjetaJornada, TarjetaPlan, TarjetaBiblioteca, TarjetaEvento, TarjetaNota, TarjetaIngresos, TarjetaMeta, TarjetaRegistro } from './TarjetasLu';
+import { TarjetaCompletar, TarjetaGastos, TarjetaJornada, TarjetaPlan, TarjetaBiblioteca, TarjetaEvento, TarjetaNota, TarjetaIngresos, TarjetaMeta, TarjetaRegistro, TarjetaAvance } from './TarjetasLu';
 import { nombreFrenteActivo } from '@/lib/domain/frenteActivo';
 import {
   estadoAsistente, puedeEnviar, FUTURO_ASISTENTE, leerEventos, mensajeDeError, estadoDeError, textoConsulta, textoPresupuesto, bloquesDeTexto,
@@ -172,7 +172,7 @@ export default function AssistantDrawer() {
           else if (ev.tipo === 'texto' && typeof ev.delta === 'string') { huboTexto = true; setConsulta(''); setMensajes(m => m.map((x, i) => (i === m.length - 1 ? { ...x, content: x.content + ev.delta } : x))); }
           else if (ev.tipo === 'propuesta_memoria' && typeof ev.texto === 'string') setPropuestas(p => [...p, { id: `${Date.now()}-${p.length}`, texto: ev.texto, estado: 'pendiente' }]);
           else if (ev.tipo === 'propuesta_tareas' && Array.isArray(ev.tareas)) setTarjetas(t => [...t, { id: `${Date.now()}-${t.length}`, dudas: Array.isArray(ev.dudas) ? ev.dudas : [], items: ev.tareas.map((x, i) => ({ k: i, incluir: true, texto: x.texto, frente: x.frente ?? '', fecha_limite: x.fecha_limite ?? '', prioridad: x.prioridad })) }]);
-          else if (['propuesta_completar', 'propuesta_gastos', 'propuesta_jornada', 'propuesta_plan', 'propuesta_biblioteca', 'propuesta_evento', 'propuesta_nota', 'propuesta_ingresos', 'propuesta_meta', 'propuesta_registro'].includes(ev.tipo)) setAcciones(a => [...a, { id: `${Date.now()}-${a.length}`, tipo: ev.tipo, propuesta: ev }]);
+          else if (['propuesta_completar', 'propuesta_gastos', 'propuesta_jornada', 'propuesta_plan', 'propuesta_biblioteca', 'propuesta_evento', 'propuesta_nota', 'propuesta_ingresos', 'propuesta_meta', 'propuesta_registro', 'propuesta_avance'].includes(ev.tipo)) setAcciones(a => [...a, { id: `${Date.now()}-${a.length}`, tipo: ev.tipo, propuesta: ev }]);
           else if (ev.tipo === 'rechazo') setError('No puedo ayudar con eso.');
           else if (ev.tipo === 'cortada') setError('La respuesta quedó incompleta. Pídeme que continúe o hazme la pregunta más corta.');
           else if (ev.tipo === 'aviso' && ev.codigo === 'uso_no_registrado') setAviso('No pude registrar el costo de esta respuesta.');
@@ -389,6 +389,7 @@ export default function AssistantDrawer() {
             if (a.tipo === 'propuesta_ingresos') return <TarjetaIngresos {...comunes} frentes={frentes} />;
             if (a.tipo === 'propuesta_meta') return <TarjetaMeta {...comunes} frentes={frentes} />;
             if (a.tipo === 'propuesta_registro') return <TarjetaRegistro {...comunes} frentes={frentes} />;
+            if (a.tipo === 'propuesta_avance') return <TarjetaAvance {...comunes} />;
             if (a.tipo === 'propuesta_jornada') return <TarjetaJornada {...comunes} />;
             if (a.tipo === 'propuesta_plan') return <TarjetaPlan {...comunes} />;
             if (a.tipo === 'propuesta_evento') return <TarjetaEvento {...comunes} calendarios={calendarios} agenda={agendaSemana} />;

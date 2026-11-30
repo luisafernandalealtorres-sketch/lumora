@@ -55,6 +55,7 @@ Modelo Haiku, con un tope de 4 USD al mes (cada pregunta cuesta menos de un cent
 | «Hazme la revisión de la semana» ✅ | 3 prioridades, qué evitar y cómo repartir los días, según tu agenda, pendientes, metas y jornada | **Guardar plan** (queda en Jornada) |
 | «Guarda esta idea…» / «Me entraron $1.500.000 de un cliente» / «Quiero la meta de lanzar EVE, con estos pasos…» ✅ | Una tarjeta de **nota**, **ingreso** o **meta con hitos**, que revisas | **Guardar nota**, **Registrar marcados** o **Crear meta** |
 | «Pesé 61,8 kilos» / «Presupuesto de 700 mil para Comida» / «Pago el arriendo 1.800.000 el día 5» / «Le debo 3 millones al banco» / «Crea el hábito de 8 vasos de agua» ✅ | Una tarjeta de **medida de salud**, **presupuesto**, **pago fijo**, **deuda** o **hábito** | **Anotar medida**, **Guardar presupuesto**, **Crear pago fijo**, **Registrar deuda** o **Crear hábito** |
+| «Hoy tomé 5 vasos de agua» / «Ya hice ejercicio» ✅ | Una tarjeta con el avance del hábito (Lu busca el hábito en tu lista) | **Anotar avance** |
 | Pegas un artículo o tus notas de un video o libro ✅ | Resumen de 5 líneas con etiquetas | **Guardar en Biblioteca** |
 | «Agéndame una reunión con Juan el jueves a las 3» ✅ | El formulario de evento ya relleno; avisa si se cruza con algo | Eliges el calendario y **Crear evento** |
 | «Prioriza siempre TANKU» ✅ | Un recuerdo para guardar | **Guardar**; en «Lo que recuerdo» puedes **Olvidar** (máx. 50) |

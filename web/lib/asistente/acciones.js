@@ -209,6 +209,16 @@ export function normalizarRegistro(r, { frentesValidos = [], hoy } = {}) {
     saldo: Number.isFinite(saldo) && saldo >= 0 ? Math.min(saldo, valor) : valor, cuota: Number.isFinite(cuota) && cuota > 0 ? cuota : null };
 }
 
+/** Avance de un hábito de hoy (o de un día reciente): valor > 0 (un hábito de sí o no vale 1). Fecha no futura ni de hace más de 14 días. */
+export function normalizarAvance(a, { habito, hoy, desde } = {}) {
+  if (!habito || !hoy) return null;
+  const v = habito.tipo === 'cantidad' ? decimal(a?.valor) : 1;
+  if (!Number.isFinite(v) || v <= 0 || v > 100000) return null;
+  let fecha = fechaValida(a?.fecha) ?? hoy;
+  if (fecha > hoy || (desde && fecha < desde)) fecha = hoy;
+  return { habito_id: habito.id, nombre: habito.nombre, tipo: habito.tipo === 'cantidad' ? 'cantidad' : 'check', unidad: habito.unidad ?? null, valor: v, fecha };
+}
+
 /** Ids de pendientes pedidos por el modelo: solo textos con forma de uuid, sin repetidos y con tope. */
 export const idsValidos = lista => [...new Set((Array.isArray(lista) ? lista : []).map(x => String(x ?? '').trim().toLowerCase())
   .filter(x => /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/.test(x)))].slice(0, MAX_IDS);

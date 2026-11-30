@@ -114,10 +114,10 @@ const ctxDe = (tablas, extra = {}) => ({
 });
 const json = r => JSON.parse(r.contenido);
 
-test('cada herramienta no admite campos de más; son estrictas todas menos las cuatro nuevas (la API limita el tamaño de la gramática estricta)', () => {
-  assert.equal(NOMBRES_HERRAMIENTAS.length, 20);
+test('cada herramienta no admite campos de más; son estrictas todas menos las seis nuevas (la API limita el tamaño de la gramática estricta)', () => {
+  assert.equal(NOMBRES_HERRAMIENTAS.length, 22);
   for (const h of HERRAMIENTAS) {
-    assert.equal(h.strict, !['proponer_nota', 'proponer_ingresos', 'proponer_meta', 'proponer_registro'].includes(h.name), h.name);
+    assert.equal(h.strict, !['proponer_nota', 'proponer_ingresos', 'proponer_meta', 'proponer_registro', 'consultar_habitos', 'proponer_avance_habito'].includes(h.name), h.name);
     assert.equal(h.input_schema.additionalProperties, false, h.name);
     assert.ok(h.description.length > 20, h.name);
   }
@@ -403,7 +403,7 @@ test('el bucle no modifica el historial recibido y envía el modelo, el sistema 
   assert.equal(entrada.length, 1);
   const p = cliente.llamadas[0];
   assert.equal(p.model, 'claude-haiku-5-5');
-  assert.equal(p.tools.length, 20);
+  assert.equal(p.tools.length, 22);
   assert.deepEqual(p.output_config, { effort: 'low' });
   assert.equal(p.tool_choice, undefined, 'nunca se fuerza una herramienta');
   assert.ok(!('temperature' in p) && !('top_p' in p) && !('thinking' in p));
@@ -496,4 +496,19 @@ test('en celular Enter hace salto de línea y se envía con el botón; en comput
   const d = readFileSync(new URL('../components/shell/AssistantDrawer.js', import.meta.url), 'utf8');
   assert.match(d, /\(pointer: coarse\)/);
   assert.match(d, /!e\.shiftKey && !e\.nativeEvent\.isComposing && !tactil/);
+});
+
+test('consultar_habitos y proponer_avance_habito: solo hábitos activos, valor según el tipo y fecha acotada', async () => {
+  const H1 = '11111111-1111-4111-8111-111111111111', H2 = '22222222-2222-4222-8222-222222222222';
+  const eventos = [];
+  const ctx = ctxDe({ habitos: [{ id: H1, nombre: 'Agua', tipo: 'cantidad', unidad: 'vasos', objetivo_dia: 8, veces_semana: 7, activo: true }, { id: H2, nombre: 'Ejercicio', tipo: 'check', unidad: null, objetivo_dia: 1, veces_semana: 5, activo: true }, { id: 'x', nombre: 'Viejo', tipo: 'check', activo: false }], habito_registros: [{ habito_id: H1, valor: 3 }] }, { emitir: e => eventos.push(e) });
+  const lista = json(await ejecutarHerramienta('consultar_habitos', {}, ctx));
+  assert.equal(lista.habitos.length, 2);
+  assert.equal(lista.habitos[0].hoy, 3);
+  await ejecutarHerramienta('proponer_avance_habito', { habito_id: H1, valor: 5, fecha: '2030-01-01' }, ctx);
+  assert.deepEqual(eventos.pop(), { tipo: 'propuesta_avance', avance: { habito_id: H1, nombre: 'Agua', tipo: 'cantidad', unidad: 'vasos', valor: 5, fecha: '2026-11-20' } });
+  await ejecutarHerramienta('proponer_avance_habito', { habito_id: H2 }, ctx);
+  assert.equal(eventos.pop().avance.valor, 1, 'sí o no vale 1');
+  assert.equal((await ejecutarHerramienta('proponer_avance_habito', { habito_id: H1, valor: 0 }, ctx)).esError, true);
+  assert.equal((await ejecutarHerramienta('proponer_avance_habito', { habito_id: 'inventado', valor: 1 }, ctx)).esError, true);
 });

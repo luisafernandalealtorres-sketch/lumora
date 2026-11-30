@@ -2,7 +2,7 @@
 import { useState } from 'react';
 import { createClient } from '@/lib/supabase/client';
 import { hoyBogota, CATEGORIAS } from '@/lib/format';
-import { filasGastos, filasIngresos, normalizarJornada, normalizarPlan, normalizarBiblioteca, normalizarNota, normalizarMeta, normalizarRegistro, etiquetasDe, TIPOS_BIBLIOTECA } from '@/lib/asistente/acciones';
+import { filasGastos, filasIngresos, normalizarJornada, normalizarPlan, normalizarBiblioteca, normalizarNota, normalizarMeta, normalizarRegistro, normalizarAvance, etiquetasDe, TIPOS_BIBLIOTECA } from '@/lib/asistente/acciones';
 import NuevoEvento from '@/components/home/NuevoEvento';
 import estilos from './AssistantDrawer.module.css';
 
@@ -405,6 +405,41 @@ export function TarjetaRegistro({ propuesta, frentes, onListo, onDescartar }) {
           </div>
         </>)}
         {r.clase === 'presupuesto' && <input type="text" inputMode="numeric" {...campo('valor', { 'aria-label': 'Monto mensual en pesos' })} />}
+      </div>
+    </Marco>
+  );
+}
+
+// ---------------------------------------------------------------- Avance de un hábito
+export function TarjetaAvance({ propuesta, onListo, onDescartar }) {
+  const a = propuesta.avance;
+  const [valor, setValor] = useState(String(a.valor));
+  const [fecha, setFecha] = useState(a.fecha);
+  const [error, setError] = useState('');
+  const [ocupado, setOcupado] = useState(false);
+
+  async function guardar() {
+    const v = normalizarAvance({ valor, fecha }, { habito: { id: a.habito_id, nombre: a.nombre, tipo: a.tipo, unidad: a.unidad }, hoy: hoyBogota(), desde: '2000-01-01' });
+    if (!v) return setError('Pon un valor mayor que 0.');
+    setOcupado(true); setError('');
+    const supabase = createClient();
+    const { data: { user } } = await supabase.auth.getUser();
+    const { error: e } = await supabase.from('habito_registros').upsert({ user_id: user?.id, habito_id: v.habito_id, fecha: v.fecha, valor: v.valor }, { onConflict: 'habito_id,fecha' });
+    setOcupado(false);
+    if (e) return setError('No pude guardarlo. Intenta de nuevo.');
+    onListo(`Anoté tu avance en «${a.nombre}».`);
+  }
+
+  return (
+    <Marco titulo={`¿Anoto tu avance en «${a.nombre}»?`} error={error} acciones={<>
+      <button type="button" className={estilos.primario} disabled={ocupado} onClick={guardar}>Anotar avance</button>
+      <button type="button" className={estilos.secundario} onClick={onDescartar}>Descartar</button>
+    </>}>
+      <div className={estilos.fila}>
+        {a.tipo === 'cantidad'
+          ? <input className={estilos.campoMini} type="text" inputMode="decimal" value={valor} aria-label={`Cantidad${a.unidad ? ` en ${a.unidad}` : ''}`} onChange={e => setValor(e.target.value)} />
+          : <span className={estilos.aviso}>Hábito de sí o no: queda como hecho.</span>}
+        <input className={estilos.campoMini} type="date" value={fecha} aria-label="Fecha" onChange={e => setFecha(e.target.value)} />
       </div>
     </Marco>
   );

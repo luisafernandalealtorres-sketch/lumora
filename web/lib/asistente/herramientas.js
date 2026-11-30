@@ -3,7 +3,7 @@
 // así que se limita en filas y en texto. Ninguna escribe nada. `proponer_recuerdo` solo PROPONE: no guarda.
 import { normalizarTareas, normalizarDudas, MAX_TAREAS } from './tareas.js';
 import { validarEvento, choques, calendariosEscribibles, MENSAJES_EVENTO } from '../domain/eventos.js';
-import { normalizarGastos, normalizarJornada, normalizarPlan, normalizarBiblioteca, normalizarNota, normalizarIngresos, normalizarMeta, normalizarRegistro, CLASES_REGISTRO, idsValidos, MAX_GASTOS, MAX_INGRESOS, MAX_HITOS } from './acciones.js';
+import { normalizarGastos, normalizarJornada, normalizarPlan, normalizarBiblioteca, normalizarNota, normalizarIngresos, normalizarMeta, normalizarRegistro, normalizarAvance, CLASES_REGISTRO, idsValidos, MAX_GASTOS, MAX_INGRESOS, MAX_HITOS } from './acciones.js';
 import { estadoCorreos, correosVisibles } from '../domain/correos.js';
 import { resumenPendientes, prioridadesHoy, avanceMetas, resumenGastos } from '../domain/resumen.js';
 import { sumarDias } from '../domain/fechas.js';
@@ -232,6 +232,27 @@ export const HERRAMIENTAS = [
     strict: false,
   },
   {
+    name: 'consultar_habitos',
+    description: 'Lista los hábitos activos de Luisa (con su id, tipo, objetivo del día y lo que lleva HOY). Úsala antes de proponer_avance_habito para tener el id.',
+    input_schema: { type: 'object', properties: {}, additionalProperties: false },
+    strict: false,
+  },
+  {
+    name: 'proponer_avance_habito',
+    description: 'Propone anotar el avance de un hábito (por ejemplo «tomé 3 vasos de agua» o «hice ejercicio»). NO lo guarda: muestra una tarjeta que ella aprueba. Usa el id de consultar_habitos.',
+    input_schema: {
+      type: 'object',
+      properties: {
+        habito_id: { type: 'string', description: 'Id (uuid) del hábito, de consultar_habitos.' },
+        valor: { type: 'number', description: 'Cantidad lograda (solo hábitos de cantidad); 1 para los de sí o no.' },
+        fecha: { type: 'string', description: 'AAAA-MM-DD si no fue hoy; vacío para hoy.' },
+      },
+      required: ['habito_id'],
+      additionalProperties: false,
+    },
+    strict: false,
+  },
+  {
     name: 'proponer_evento',
     description: 'Propone a Luisa agendar UN evento en su calendario de Google. NO lo crea: muestra una tarjeta que ella revisa (calendario, fecha, hora, duración) y aprueba; la tarjeta avisa si choca con algo de su agenda. Solo funciona si alguna cuenta tiene activado «agendar». No invita a nadie. Calcula la fecha con la fecha de hoy.',
     input_schema: {
@@ -372,6 +393,8 @@ export async function ejecutarHerramienta(nombre, entrada, ctx) {
       case 'proponer_ingresos': return proponerIngresos(e, ctx);
       case 'proponer_meta': return proponerMeta(e, ctx);
       case 'proponer_registro': return proponerRegistro(e, ctx);
+      case 'consultar_habitos': return ok(await consultarHabitos(ctx));
+      case 'proponer_avance_habito': return await proponerAvance(e, ctx);
       case 'proponer_evento': return await proponerEvento(e, ctx);
       case 'proponer_jornada': return proponerJornada(e, ctx);
       case 'proponer_plan_semana': return proponerPlan(e, ctx);
@@ -620,6 +643,29 @@ function proponerMeta(e, ctx) {
   if (!meta) return invalida('meta_invalida', 'El título de la meta necesita de 3 a 120 caracteres.');
   ctx.emitir?.({ tipo: 'propuesta_meta', meta });
   return propuesta(null, { hitos: meta.hitos.length, maximo_hitos: MAX_HITOS });
+}
+
+async function habitosActivos(ctx) {
+  return (await leer(ctx.supabase.from('habitos').select('id,nombre,tipo,unidad,objetivo_dia,veces_semana,activo'))).filter(h => h.activo !== false);
+}
+
+async function consultarHabitos(ctx) {
+  const hs = await habitosActivos(ctx);
+  const regs = await leer(ctx.supabase.from('habito_registros').select('habito_id,valor').eq('fecha', ctx.hoy));
+  return {
+    habitos: hs.map(h => ({ id: h.id, nombre: recortar(h.nombre, 80), tipo: h.tipo === 'cantidad' ? 'cantidad' : 'check', unidad: h.unidad, objetivo_dia: h.tipo === 'cantidad' ? Number(h.objetivo_dia) : null, veces_semana: h.veces_semana, hoy: regs.find(r => r.habito_id === h.id)?.valor ?? null })),
+    ...(hs.length === 0 ? { nota: 'Sin hábitos creados.' } : {}),
+  };
+}
+
+async function proponerAvance(e, ctx) {
+  const id = String(e.habito_id ?? '').trim().toLowerCase();
+  const habito = (await habitosActivos(ctx)).find(h => String(h.id).toLowerCase() === id);
+  if (!habito) return invalida('habito_desconocido', 'Ese id no es un hábito activo. Usa consultar_habitos.');
+  const avance = normalizarAvance(e, { habito, hoy: ctx.hoy, desde: sumarDias(ctx.hoy, -14) });
+  if (!avance) return invalida('avance_invalido', 'Falta el valor (mayor que 0) para un hábito de cantidad.');
+  ctx.emitir?.({ tipo: 'propuesta_avance', avance });
+  return propuesta(null, { habito: avance.nombre, fecha: avance.fecha });
 }
 
 function proponerRegistro(e, ctx) {

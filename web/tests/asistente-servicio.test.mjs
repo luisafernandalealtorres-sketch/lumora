@@ -95,7 +95,7 @@ test('la memoria aprobada y el contexto llegan al mensaje de sistema; la peticiÃ
   assert.deepEqual(p.output_config, { effort: 'low' });
   assert.equal(p.tool_choice, undefined);
   assert.equal(p.temperature, undefined);
-  assert.equal(p.tools.length, 20);
+  assert.equal(p.tools.length, 22);
 });
 
 test('una herramienta pedida por el modelo se ejecuta con la sesiÃ³n del usuario y respeta los frentes excluidos', async () => {
