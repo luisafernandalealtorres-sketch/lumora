@@ -8,9 +8,10 @@ import { filasParaCrear, PRIORIDADES, MAX_TEXTO_TAREA } from '@/lib/asistente/ta
 import { migas } from '@/lib/domain/navegacion';
 import { claseReconocimiento, IDIOMA_DICTADO, unirDictado, textoDeResultados, mensajeErrorDictado } from '@/lib/domain/dictado';
 import { calendariosEscribibles } from '@/lib/domain/eventos';
+import { cuentaConGestion } from '@/lib/domain/gestionCorreo';
 import { prepararImagen, MENSAJES_FOTO } from './prepararImagen';
 import { prepararArchivo, MENSAJES_ARCHIVO } from './prepararArchivo';
-import { TarjetaCompletar, TarjetaGastos, TarjetaJornada, TarjetaPlan, TarjetaBiblioteca, TarjetaEvento, TarjetaNota, TarjetaIngresos, TarjetaMeta, TarjetaRegistro, TarjetaAvance } from './TarjetasLu';
+import { TarjetaCompletar, TarjetaGastos, TarjetaJornada, TarjetaPlan, TarjetaBiblioteca, TarjetaEvento, TarjetaNota, TarjetaIngresos, TarjetaMeta, TarjetaRegistro, TarjetaAvance, TarjetaBorrador, TarjetaPapelera } from './TarjetasLu';
 import { PREFS_LU_INICIALES, leerPrefsLu, enterEnvia } from '@/lib/domain/prefsLu';
 import { nombreFrenteActivo } from '@/lib/domain/frenteActivo';
 import {
@@ -48,6 +49,7 @@ export default function AssistantDrawer() {
   const [errorTareas, setErrorTareas] = useState('');
   const [creadas, setCreadas] = useState('');
   const [calendarios, setCalendarios] = useState([]);    // calendarios donde se puede agendar (cuentas con «agendar» activado)
+  const [cuentasGestion, setCuentasGestion] = useState([]);   // cuentas de Gmail con «Redactar y ordenar» activado
   const [agendaSemana, setAgendaSemana] = useState([]);    // eventos de la semana, para avisar cruces al agendar
   const [acciones, setAcciones] = useState([]);          // otras propuestas de Lu (completar, gastos, jornada, plan, biblioteca), pendientes de tu decisión
   const reco = useRef(null);
@@ -117,7 +119,7 @@ export default function AssistantDrawer() {
     if (asistenteAbierto) return;
     abortar.current?.abort();
     reco.current?.abort?.();
-    setMenu(false); setMensajes([]); setTexto(''); setEstado('disponible'); setConsulta(''); setError(''); setAviso(''); setPropuestas([]); setTarjetas([]); setErrorTareas(''); setCreadas(''); setAcciones([]); setErrorVoz(''); setFoto(null); setErrorFoto(''); setArchivo(null); setErrorArchivo('');
+    setMenu(false); setMensajes([]); setTexto(''); setEstado('disponible'); setConsulta(''); setError(''); setAviso(''); setPropuestas([]); setTarjetas([]); setErrorTareas(''); setCreadas(''); setAcciones([]); setCuentasGestion([]); setErrorVoz(''); setFoto(null); setErrorFoto(''); setArchivo(null); setErrorArchivo('');
   }, [asistenteAbierto]);
 
   useEffect(() => {
@@ -126,9 +128,9 @@ export default function AssistantDrawer() {
     supabase.from('frentes').select('slug,nombre,archivado').then(({ data }) => setFrentes((data ?? []).filter(f => !f.archivado)));
     Promise.all([
       supabase.from('calendarios_fuente').select('calendario_id,nombre,frente_id,estado,cuenta_id'),
-      supabase.from('google_cuentas').select('id,estado,scopes'),
+      supabase.from('google_cuentas').select('id,email,estado,scopes'),
       supabase.from('agenda_hoy').select('fecha,inicio,fin,titulo').gte('fecha', new Date().toLocaleDateString('en-CA', { timeZone: 'America/Bogota' })).order('inicio'),
-    ]).then(([f, c, a]) => { setCalendarios(calendariosEscribibles(f.data, c.data)); setAgendaSemana(a.data ?? []); });
+    ]).then(([f, c, a]) => { setCalendarios(calendariosEscribibles(f.data, c.data)); setCuentasGestion((c.data ?? []).filter(cuentaConGestion).map(x => ({ id: x.id, email: x.email }))); setAgendaSemana(a.data ?? []); });
   }, [asistenteAbierto]);
 
   useEffect(() => { fin.current?.scrollIntoView?.({ block: 'end' }); }, [mensajes, propuestas, consulta, error]);
@@ -168,7 +170,7 @@ export default function AssistantDrawer() {
           else if (ev.tipo === 'texto' && typeof ev.delta === 'string') { huboTexto = true; setConsulta(''); setMensajes(m => m.map((x, i) => (i === m.length - 1 ? { ...x, content: x.content + ev.delta } : x))); }
           else if (ev.tipo === 'propuesta_memoria' && typeof ev.texto === 'string') setPropuestas(p => [...p, { id: `${Date.now()}-${p.length}`, texto: ev.texto, estado: 'pendiente' }]);
           else if (ev.tipo === 'propuesta_tareas' && Array.isArray(ev.tareas)) setTarjetas(t => [...t, { id: `${Date.now()}-${t.length}`, dudas: Array.isArray(ev.dudas) ? ev.dudas : [], items: ev.tareas.map((x, i) => ({ k: i, incluir: true, texto: x.texto, frente: x.frente ?? '', fecha_limite: x.fecha_limite ?? '', prioridad: x.prioridad })) }]);
-          else if (['propuesta_completar', 'propuesta_gastos', 'propuesta_jornada', 'propuesta_plan', 'propuesta_biblioteca', 'propuesta_evento', 'propuesta_nota', 'propuesta_ingresos', 'propuesta_meta', 'propuesta_registro', 'propuesta_avance'].includes(ev.tipo)) setAcciones(a => [...a, { id: `${Date.now()}-${a.length}`, tipo: ev.tipo, propuesta: ev }]);
+          else if (['propuesta_completar', 'propuesta_gastos', 'propuesta_jornada', 'propuesta_plan', 'propuesta_biblioteca', 'propuesta_evento', 'propuesta_nota', 'propuesta_ingresos', 'propuesta_meta', 'propuesta_registro', 'propuesta_avance', 'propuesta_borrador', 'propuesta_papelera'].includes(ev.tipo)) setAcciones(a => [...a, { id: `${Date.now()}-${a.length}`, tipo: ev.tipo, propuesta: ev }]);
           else if (ev.tipo === 'rechazo') setError('No puedo ayudar con eso.');
           else if (ev.tipo === 'cortada') setError('La respuesta quedó incompleta. Pídeme que continúe o hazme la pregunta más corta.');
           else if (ev.tipo === 'aviso' && ev.codigo === 'uso_no_registrado') setAviso('No pude registrar el costo de esta respuesta.');
@@ -381,6 +383,8 @@ export default function AssistantDrawer() {
             if (a.tipo === 'propuesta_meta') return <TarjetaMeta {...comunes} frentes={frentes} />;
             if (a.tipo === 'propuesta_registro') return <TarjetaRegistro {...comunes} frentes={frentes} />;
             if (a.tipo === 'propuesta_avance') return <TarjetaAvance {...comunes} />;
+            if (a.tipo === 'propuesta_borrador') return <TarjetaBorrador {...comunes} cuentas={cuentasGestion} />;
+            if (a.tipo === 'propuesta_papelera') return <TarjetaPapelera {...comunes} />;
             if (a.tipo === 'propuesta_jornada') return <TarjetaJornada {...comunes} />;
             if (a.tipo === 'propuesta_plan') return <TarjetaPlan {...comunes} />;
             if (a.tipo === 'propuesta_evento') return <TarjetaEvento {...comunes} calendarios={calendarios} agenda={agendaSemana} />;

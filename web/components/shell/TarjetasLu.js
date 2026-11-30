@@ -3,6 +3,7 @@ import { useState } from 'react';
 import { createClient } from '@/lib/supabase/client';
 import { hoyBogota, CATEGORIAS } from '@/lib/format';
 import { filasGastos, filasIngresos, normalizarJornada, normalizarPlan, normalizarBiblioteca, normalizarNota, normalizarMeta, normalizarRegistro, normalizarAvance, etiquetasDe, TIPOS_BIBLIOTECA } from '@/lib/asistente/acciones';
+import { validarBorrador } from '@/lib/domain/gestionCorreo';
 import NuevoEvento from '@/components/home/NuevoEvento';
 import estilos from './AssistantDrawer.module.css';
 
@@ -441,6 +442,83 @@ export function TarjetaAvance({ propuesta, onListo, onDescartar }) {
           : <span className={estilos.aviso}>Hábito de sí o no: queda como hecho.</span>}
         <input className={estilos.campoMini} type="date" value={fecha} aria-label="Fecha" onChange={e => setFecha(e.target.value)} />
       </div>
+    </Marco>
+  );
+}
+
+// ---------------------------------------------------------------- Correos: borrador y papelera
+// Las dos llaman a la función `gestionar-correo` con la sesión de Luisa. La función solo crea borradores (nunca envía) y mueve a la papelera (recuperable).
+const MENSAJES_CORREO = { sin_permiso_gestionar: 'Esa cuenta no tiene activado «Redactar y ordenar correos». Actívalo en Conexiones.', para: 'Revisa los destinatarios (hasta 5, con correo válido).', asunto: 'Ponle un asunto.', cuerpo: 'Escribe el mensaje.', cuenta: 'Elige la cuenta de Gmail.' };
+const errorDeCorreo = (e, por) => MENSAJES_CORREO[e?.context?.status === 403 ? 'sin_permiso_gestionar' : ''] ?? por;
+
+export function TarjetaBorrador({ propuesta, cuentas, onListo, onDescartar }) {
+  const b = propuesta.borrador;
+  const [f, setF] = useState({ para: b.para.join(', '), asunto: b.asunto, cuerpo: b.cuerpo, cuenta_id: cuentas[0]?.id ?? '' });
+  const [error, setError] = useState('');
+  const [ocupado, setOcupado] = useState(false);
+
+  async function guardar() {
+    const v = validarBorrador(f);
+    if (!v.ok) return setError(MENSAJES_CORREO[v.error]);
+    if (!f.cuenta_id) return setError(MENSAJES_CORREO.cuenta);
+    setOcupado(true); setError('');
+    const { data, error: e } = await createClient().functions.invoke('gestionar-correo', { body: { accion: 'borrador', cuenta_id: f.cuenta_id, ...v.borrador } });
+    setOcupado(false);
+    if (e || !data?.ok) return setError(errorDeCorreo(e, 'No pude guardar el borrador. Intenta de nuevo.'));
+    onListo('Dejé el borrador en tu Gmail (carpeta Borradores). No se envió nada.');
+  }
+
+  return (
+    <Marco titulo="¿Dejo este borrador en tu Gmail?" error={error} acciones={<>
+      <button type="button" className={estilos.primario} disabled={ocupado} onClick={guardar}>Guardar borrador</button>
+      <button type="button" className={estilos.secundario} onClick={onDescartar}>Descartar</button>
+    </>}>
+      <div className={estilos.tarea}>
+        {cuentas.length > 1 && (
+          <select className={estilos.campoMini} value={f.cuenta_id} aria-label="Cuenta de Gmail" onChange={e => setF({ ...f, cuenta_id: e.target.value })}>
+            {cuentas.map(c => <option key={c.id} value={c.id}>{c.email}</option>)}
+          </select>
+        )}
+        <input className={estilos.campoMini} type="text" value={f.para} aria-label="Para" placeholder="Para (hasta 5 correos, separados por coma)" onChange={e => setF({ ...f, para: e.target.value })} />
+        <input className={estilos.campoMini} type="text" maxLength={200} value={f.asunto} aria-label="Asunto" onChange={e => setF({ ...f, asunto: e.target.value })} />
+        <textarea className={estilos.campoMini} rows={8} maxLength={20000} value={f.cuerpo} aria-label="Mensaje" onChange={e => setF({ ...f, cuerpo: e.target.value })} />
+        <p className={estilos.aviso}>Queda como borrador: tú lo revisas y lo envías desde Gmail.</p>
+      </div>
+    </Marco>
+  );
+}
+
+export function TarjetaPapelera({ propuesta, onListo, onDescartar }) {
+  const [marcados, setMarcados] = useState(() => new Set(propuesta.correos.map(c => c.id)));
+  const [error, setError] = useState('');
+  const [ocupado, setOcupado] = useState(false);
+
+  async function mover() {
+    const ids = [...marcados];
+    if (!ids.length) return setError('No hay correos marcados.');
+    setOcupado(true); setError('');
+    const { data, error: e } = await createClient().functions.invoke('gestionar-correo', { body: { accion: 'papelera', ids } });
+    setOcupado(false);
+    if (e || !data?.ok) return setError(errorDeCorreo(e, 'No pude moverlos a la papelera. No se movió ninguno; intenta de nuevo.'));
+    onListo(data.fallaron ? `Moví ${data.movidos} a la papelera; ${data.fallaron} no se pudieron mover.` : data.movidos === 1 ? 'Moví 1 correo a la papelera.' : `Moví ${data.movidos} correos a la papelera.`);
+  }
+
+  return (
+    <Marco titulo="¿Muevo estos correos a la papelera?" error={error} acciones={<>
+      <button type="button" className={estilos.primario} disabled={ocupado} onClick={mover}>Mover a la papelera</button>
+      <button type="button" className={estilos.secundario} onClick={onDescartar}>Descartar</button>
+    </>}>
+      <ul className={estilos.tareas}>
+        {propuesta.correos.map(c => (
+          <li key={c.id} className={estilos.tarea}>
+            <label className={estilos.marca2}>
+              <input type="checkbox" checked={marcados.has(c.id)} onChange={e => setMarcados(m => { const n = new Set(m); if (e.target.checked) n.add(c.id); else n.delete(c.id); return n; })} />
+              <span><b>{c.de}</b> · {c.asunto}</span>
+            </label>
+          </li>
+        ))}
+      </ul>
+      <p className={estilos.aviso}>Se pueden recuperar desde la papelera de Gmail durante 30 días.</p>
     </Marco>
   );
 }

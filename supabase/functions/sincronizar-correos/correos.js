@@ -4,6 +4,7 @@
 // El frente de cada correo sale de las reglas de `correos_fuente`: una etiqueta de Gmail gana a la regla por defecto de la cuenta.
 
 export const SCOPE_CORREO = 'https://www.googleapis.com/auth/gmail.readonly';
+export const SCOPE_GESTIONAR = 'https://www.googleapis.com/auth/gmail.modify';   // permiso de redactar y ordenar: incluye leer
 export const FRENTES_VALIDOS = ['tanku', 'ticketcode', 'personal', 'salud', 'familia', 'otros'];
 export const MAX_CORREOS_POR_CUENTA = 25;
 export const DIAS_VIGENCIA = 7;
@@ -80,4 +81,4 @@ export function normalizarCorreo({ mensaje, nombresDeEtiqueta, reglas }) {
 }
 
 /** ¿Esta cuenta puede sincronizar correos? Activa y con el permiso de lectura de Gmail entre los concedidos. */
-export const cuentaConCorreo = cuenta => cuenta?.estado === 'activa' && Array.isArray(cuenta?.scopes) && cuenta.scopes.includes(SCOPE_CORREO);
+export const cuentaConCorreo = cuenta => cuenta?.estado === 'activa' && Array.isArray(cuenta?.scopes) && (cuenta.scopes.includes(SCOPE_CORREO) || cuenta.scopes.includes(SCOPE_GESTIONAR));

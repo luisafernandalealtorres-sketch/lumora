@@ -7,8 +7,15 @@ import { validarEvento, cuerpoGoogle, SCOPE_AGENDAR } from './evento.js';
 
 const ZONA = 'America/Bogota';
 
+// El navegador llama a esta función desde la app: responde al permiso previo (CORS). La seguridad está en la sesión (verify_jwt) y en las comprobaciones de abajo, no en el origen.
+const CORS = {
+  'Access-Control-Allow-Origin': '*',
+  'Access-Control-Allow-Headers': 'authorization, x-client-info, apikey, content-type',
+  'Access-Control-Allow-Methods': 'POST, OPTIONS',
+};
+
 function json(cuerpo: unknown, status = 200): Response {
-  return new Response(JSON.stringify(cuerpo), { status, headers: { 'Content-Type': 'application/json' } });
+  return new Response(JSON.stringify(cuerpo), { status, headers: { ...CORS, 'Content-Type': 'application/json' } });
 }
 
 const fechaBogota = (d: Date): string => d.toLocaleDateString('en-CA', { timeZone: ZONA });
@@ -32,6 +39,7 @@ async function accesoDesde(refreshToken: string): Promise<{ token?: string; erro
 }
 
 Deno.serve(async (req: Request) => {
+  if (req.method === 'OPTIONS') return new Response(null, { status: 204, headers: CORS });
   if (req.method !== 'POST') return json({ error: 'metodo_no_permitido' }, 405);
   if (!Deno.env.get('GOOGLE_SYNC_CLIENT_ID') || !Deno.env.get('GOOGLE_SYNC_CLIENT_SECRET')) return json({ error: 'sin_configurar' }, 500);
 

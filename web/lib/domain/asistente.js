@@ -27,7 +27,7 @@ export function puedeEnviar(id) {
 
 /** Lo que todavía NO hace (se marca como pendiente en la interfaz). */
 export const FUTURO_ASISTENTE = [
-  'Redactar borradores de correo y responder',
+  'Enviar o responder correos (solo deja borradores)',
   'Mover o borrar eventos',
 ];
 

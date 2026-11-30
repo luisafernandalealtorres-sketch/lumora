@@ -18,5 +18,5 @@ export async function GET(request) {
   const { data: nonce, error } = await supabase.rpc('google_iniciar_conexion');
   if (error || !nonce) return NextResponse.redirect(`${origin}/conexiones?google=no_iniciada`);
 
-  return NextResponse.redirect(urlAutorizacionGoogle({ clientId, supabaseUrl, nonce, pista: searchParams.get('cuenta'), correo: searchParams.get('correo') === '1', agendar: searchParams.get('agendar') === '1' }));
+  return NextResponse.redirect(urlAutorizacionGoogle({ clientId, supabaseUrl, nonce, pista: searchParams.get('cuenta'), correo: searchParams.get('correo') === '1', agendar: searchParams.get('agendar') === '1', gestionar: searchParams.get('gestionar') === '1' }));
 }

@@ -9,11 +9,12 @@
 //   'error'          la lectura falló (nunca se convierte en vacío)
 
 export const SCOPE_CORREO = 'https://www.googleapis.com/auth/gmail.readonly';
+export const SCOPE_GESTIONAR = 'https://www.googleapis.com/auth/gmail.modify';   // incluye leer
 export const VIGENCIA_HORAS = 14;   // la sincronización corre a las 6:00, 12:00 y 17:00: el hueco más largo es de 13 h
 export const MAX_VISIBLES = 5;
 
 /** Cuentas activas que dieron el permiso de leer Gmail. */
-export const cuentasConCorreo = cuentas => (cuentas ?? []).filter(c => c?.estado === 'activa' && Array.isArray(c?.scopes) && c.scopes.includes(SCOPE_CORREO));
+export const cuentasConCorreo = cuentas => (cuentas ?? []).filter(c => c?.estado === 'activa' && Array.isArray(c?.scopes) && (c.scopes.includes(SCOPE_CORREO) || c.scopes.includes(SCOPE_GESTIONAR)));
 
 /**
  * @param {object} p

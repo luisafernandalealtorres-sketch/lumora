@@ -123,7 +123,7 @@ test('Conexiones: agendar es opcional por cuenta y reconectar conserva lo que la
   const oauth = readFileSync(new URL('../../supabase/functions/google-oauth/index.ts', import.meta.url), 'utf8');
   assert.match(oauth, /!scopes\.includes\(SCOPE_EVENTOS\) && !scopes\.includes\(SCOPE_AGENDAR\)/, 'acepta el permiso de leer o el de escribir');
   const panel = readFileSync(new URL('../components/conexiones/ConexionesPanel.js', import.meta.url), 'utf8');
-  assert.equal((panel.match(/enlaceConectar\(/g) ?? []).length, 3, 'los 3 enlaces de conectar conservan los demás permisos');
+  assert.equal((panel.match(/enlaceConectar\(/g) ?? []).length, 4, 'los 4 enlaces de conectar conservan los demás permisos');
   assert.ok(!/\/api\/google\/conectar\?/.test(panel), 'ningún enlace armado a mano');
 });
 
@@ -177,5 +177,6 @@ test('Home y Lu crean eventos solo por la función del servidor (nunca llaman a 
   assert.match(agenda, /\+ Nuevo evento/);
   const tarjetas = readFileSync(new URL('../components/shell/TarjetasLu.js', import.meta.url), 'utf8');
   assert.match(tarjetas, /export function TarjetaEvento/);
-  assert.ok(!/googleapis|functions\.invoke/.test(tarjetas), 'la tarjeta de Lu reutiliza el formulario y no crea nada por su cuenta');
+  assert.ok(!/googleapis/.test(tarjetas), 'la tarjeta de Lu no llama a Google');
+  assert.deepEqual([...tarjetas.matchAll(/functions\.invoke\('([^']+)'/g)].map(m => m[1]), ['gestionar-correo', 'gestionar-correo'], 'solo la función de correo (borrador y papelera), nunca crear eventos por su cuenta');
 });

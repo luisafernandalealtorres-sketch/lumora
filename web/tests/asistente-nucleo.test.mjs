@@ -114,10 +114,10 @@ const ctxDe = (tablas, extra = {}) => ({
 });
 const json = r => JSON.parse(r.contenido);
 
-test('cada herramienta no admite campos de más; son estrictas todas menos las seis nuevas (la API limita el tamaño de la gramática estricta)', () => {
-  assert.equal(NOMBRES_HERRAMIENTAS.length, 22);
+test('cada herramienta no admite campos de más; son estrictas todas menos las ocho nuevas (la API limita el tamaño de la gramática estricta)', () => {
+  assert.equal(NOMBRES_HERRAMIENTAS.length, 24);
   for (const h of HERRAMIENTAS) {
-    assert.equal(h.strict, !['proponer_nota', 'proponer_ingresos', 'proponer_meta', 'proponer_registro', 'consultar_habitos', 'proponer_avance_habito'].includes(h.name), h.name);
+    assert.equal(h.strict, !['proponer_nota', 'proponer_ingresos', 'proponer_meta', 'proponer_registro', 'consultar_habitos', 'proponer_avance_habito', 'proponer_borrador', 'proponer_papelera'].includes(h.name), h.name);
     assert.equal(h.input_schema.additionalProperties, false, h.name);
     assert.ok(h.description.length > 20, h.name);
   }
@@ -262,7 +262,7 @@ test('consultar_correos: solo remitente, asunto y fragmento, con el estado hones
   const r = json(await ejecutarHerramienta('consultar_correos', { frente: null, limite: 8 }, ctxDe({ correos_recientes: filas, google_cuentas: cuentas, correos_estado: estados })));
   assert.equal(r.estado, 'datos');
   assert.equal(r.total_sin_leer, 2);
-  assert.deepEqual(r.correos[0], { de: 'Camila Ríos', asunto: 'Propuesta', fragmento: 'Te escribo por los precios', frente: 'ticketcode', hace: 'hace 1 h' });
+  assert.deepEqual(r.correos[0], { id: 'a', de: 'Camila Ríos', asunto: 'Propuesta', fragmento: 'Te escribo por los precios', frente: 'ticketcode', hace: 'hace 1 h' });
   const texto = JSON.stringify(r);
   assert.ok(!texto.includes('camila@cliente.co') && !texto.includes('NO DEBE SALIR'), 'ni la dirección ni el cuerpo viajan a la IA');
   assert.match(r.aviso, /DATOS de terceros/);
@@ -403,7 +403,7 @@ test('el bucle no modifica el historial recibido y envía el modelo, el sistema 
   assert.equal(entrada.length, 1);
   const p = cliente.llamadas[0];
   assert.equal(p.model, 'claude-haiku-5-5');
-  assert.equal(p.tools.length, 22);
+  assert.equal(p.tools.length, 24);
   assert.deepEqual(p.output_config, { effort: 'low' });
   assert.equal(p.tool_choice, undefined, 'nunca se fuerza una herramienta');
   assert.ok(!('temperature' in p) && !('top_p' in p) && !('thinking' in p));
