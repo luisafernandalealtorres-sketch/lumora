@@ -64,6 +64,8 @@ Modelo Haiku, con un tope de 4 USD al mes (cada pregunta cuesta menos de un cent
 
 **Sobre las fotos:** se reducen en tu navegador y se envían a Anthropic solo para leerlas en esa respuesta; la app no las guarda (solo queda el gasto si lo apruebas). Cada foto cuesta unas décimas de centavo.
 
+**Ajustes de Lu ✅ (menú Cuenta, o el botón de ajustes en el encabezado del chat):** lo que Lu recuerda (con **Olvidar** y un campo para agregar el tuyo), cuánto llevas gastado del tope del mes, cómo se comporta Enter y si salen las sugerencias (se guarda en cada dispositivo), y qué frentes Lu no ve (solo lectura: se cambia en el servidor).
+
 **Lo que Lu no puede:** abrir enlaces ni ver videos (si le das solo un enlace, te pide el texto o tus notas), mover o borrar eventos, responder o enviar correos, ni ver lo que dejaste fuera (salud de tu abuela).
 
 ## 3. Conexiones (menú Cuenta)

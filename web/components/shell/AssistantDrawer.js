@@ -11,6 +11,7 @@ import { calendariosEscribibles } from '@/lib/domain/eventos';
 import { prepararImagen, MENSAJES_FOTO } from './prepararImagen';
 import { prepararArchivo, MENSAJES_ARCHIVO } from './prepararArchivo';
 import { TarjetaCompletar, TarjetaGastos, TarjetaJornada, TarjetaPlan, TarjetaBiblioteca, TarjetaEvento, TarjetaNota, TarjetaIngresos, TarjetaMeta, TarjetaRegistro, TarjetaAvance } from './TarjetasLu';
+import { PREFS_LU_INICIALES, leerPrefsLu, enterEnvia } from '@/lib/domain/prefsLu';
 import { nombreFrenteActivo } from '@/lib/domain/frenteActivo';
 import {
   estadoAsistente, puedeEnviar, FUTURO_ASISTENTE, leerEventos, mensajeDeError, estadoDeError, textoConsulta, textoPresupuesto, bloquesDeTexto,
@@ -41,8 +42,6 @@ export default function AssistantDrawer() {
   const [error, setError] = useState('');
   const [aviso, setAviso] = useState('');
   const [propuestas, setPropuestas] = useState([]);      // recuerdos propuestos, pendientes de tu decisión
-  const [memoria, setMemoria] = useState(null);          // null = sin cargar / no disponible
-  const [verMemoria, setVerMemoria] = useState(false);
   const [errorMemoria, setErrorMemoria] = useState('');
   const [tarjetas, setTarjetas] = useState([]);          // tareas propuestas desde unas notas, pendientes de tu decisión
   const [frentes, setFrentes] = useState([]);            // { slug, nombre } para asignar
@@ -64,6 +63,8 @@ export default function AssistantDrawer() {
   const entradaCamara = useRef(null);                // abre la cámara trasera en el celular
   const campo = useRef(null);                        // la caja de texto (crece con lo escrito)
   const [menu, setMenu] = useState(false);           // menú «+» de adjuntar
+  const [prefs, setPrefs] = useState(PREFS_LU_INICIALES);   // preferencias de este dispositivo (Ajustes de Lu)
+  useEffect(() => { if (asistenteAbierto) setPrefs(leerPrefsLu(window.localStorage)); }, [asistenteAbierto]);
   const [tactil, setTactil] = useState(false);       // celular o tableta: Enter hace salto de línea y se envía con el botón
   useEffect(() => {
     const mq = window.matchMedia('(pointer: coarse)');
@@ -116,14 +117,9 @@ export default function AssistantDrawer() {
     if (asistenteAbierto) return;
     abortar.current?.abort();
     reco.current?.abort?.();
-    setMenu(false); setMensajes([]); setTexto(''); setEstado('disponible'); setConsulta(''); setError(''); setAviso(''); setPropuestas([]); setVerMemoria(false); setTarjetas([]); setErrorTareas(''); setCreadas(''); setAcciones([]); setErrorVoz(''); setFoto(null); setErrorFoto(''); setArchivo(null); setErrorArchivo('');
+    setMenu(false); setMensajes([]); setTexto(''); setEstado('disponible'); setConsulta(''); setError(''); setAviso(''); setPropuestas([]); setTarjetas([]); setErrorTareas(''); setCreadas(''); setAcciones([]); setErrorVoz(''); setFoto(null); setErrorFoto(''); setArchivo(null); setErrorArchivo('');
   }, [asistenteAbierto]);
 
-  const cargarMemoria = useCallback(async () => {
-    const { data, error: e } = await createClient().from('asistente_memoria').select('id,texto').order('creado_en', { ascending: true });
-    setMemoria(e ? null : data ?? []);
-  }, []);
-  useEffect(() => { if (asistenteAbierto) cargarMemoria(); }, [asistenteAbierto, cargarMemoria]);
   useEffect(() => {
     if (!asistenteAbierto) return;
     const supabase = createClient();
@@ -200,7 +196,6 @@ export default function AssistantDrawer() {
       return;
     }
     setPropuestas(ps => ps.filter(x => x.id !== p.id));
-    cargarMemoria();
   }
 
   function alternarDictado() {
@@ -266,13 +261,6 @@ export default function AssistantDrawer() {
     router.refresh();
   }
 
-  async function olvidar(id) {
-    setErrorMemoria('');
-    const { error: e } = await createClient().from('asistente_memoria').delete().eq('id', id);
-    if (e) { setErrorMemoria('No pude borrar el recuerdo.'); return; }
-    cargarMemoria();
-  }
-
   if (!asistenteAbierto) return null;
 
   const lugar = migas(ruta, { desarrollo: process.env.NODE_ENV !== 'production' }).map(m => m.nombre).join(' › ') || 'Cerebro de Lu';
@@ -298,6 +286,9 @@ export default function AssistantDrawer() {
             <p className={estilos.sub}>{lugar} · {nombreFrente}</p>
           </div>
           <Chip tono="neutro" tamano="sm">{info.etiqueta}</Chip>
+          <button type="button" className={estilos.cerrar} onClick={() => { cerrar(); router.push('/lu'); }} aria-label="Ajustes de Lu: lo que recuerda, uso del mes y preferencias">
+            <Icon name="sliders" size={18} />
+          </button>
           <button type="button" className={estilos.cerrar} onClick={cerrar} aria-label="Cerrar el asistente">
             <Icon name="x" size={18} />
           </button>
@@ -309,7 +300,7 @@ export default function AssistantDrawer() {
               <p className={estilos.texto}>
                 {bloqueado ? `${info.descripcion} Cuando esté conectado podrás preguntarme por tu día, pendientes, agenda, gastos, metas y notas.` : '¡Hola! Soy Lu. Pregúntame o pídeme algo; si hay que guardar algo, te preparo una tarjeta y nada se guarda hasta que la apruebes.'}
               </p>
-              {!bloqueado && (
+              {!bloqueado && prefs.sugerencias && (
                 <div className={estilos.sugerencias}>
                   {SUGERENCIAS.map(s => (
                     <button key={s} type="button" className={estilos.sugerencia} onClick={() => { setTexto(s); campo.current?.focus(); }}>{s}</button>
@@ -395,6 +386,7 @@ export default function AssistantDrawer() {
             if (a.tipo === 'propuesta_evento') return <TarjetaEvento {...comunes} calendarios={calendarios} agenda={agendaSemana} />;
             return <TarjetaBiblioteca {...comunes} />;
           })}
+          {errorMemoria && <p className={estilos.error} role="alert">{errorMemoria}</p>}
           {errorTareas && <p className={estilos.error} role="alert">{errorTareas}</p>}
           {creadas && <p className={estilos.aviso} role="status">{creadas}</p>}
 
@@ -402,26 +394,6 @@ export default function AssistantDrawer() {
           {aviso && !error && <p className={estilos.aviso}>{aviso}</p>}
           <div ref={fin} />
         </div>
-
-        {memoria !== null && (
-          <div className={estilos.memoria}>
-            <button type="button" className={estilos.memoriaBoton} aria-expanded={verMemoria} onClick={() => setVerMemoria(v => !v)}>
-              Lo que recuerdo ({memoria.length})
-            </button>
-            {verMemoria && (
-              <ul className={estilos.memoriaLista}>
-                {memoria.length === 0 && <li className={estilos.vacioMemoria}>Aún no he guardado nada. Solo guardo lo que tú apruebas.</li>}
-                {memoria.map(r => (
-                  <li key={r.id} className={estilos.recuerdo}>
-                    <span>{r.texto}</span>
-                    <button type="button" className={estilos.secundario} onClick={() => olvidar(r.id)} aria-label={`Olvidar: ${r.texto}`}>Olvidar</button>
-                  </li>
-                ))}
-              </ul>
-            )}
-            {errorMemoria && <p className={estilos.error} role="alert">{errorMemoria}</p>}
-          </div>
-        )}
 
         <form className={estilos.compositor} onSubmit={e => { e.preventDefault(); enviar(); }}>
           <input ref={entradaFoto} type="file" accept="image/*" className={estilos.oculto} onChange={elegirFoto} aria-label="Elegir foto de un recibo" tabIndex={-1} />
@@ -480,8 +452,8 @@ export default function AssistantDrawer() {
                 aria-label="Mensaje"
                 placeholder={bloqueado ? 'Disponible cuando se conecte el asistente' : dictando ? 'Escuchando…' : 'Escribe un mensaje'}
                 onChange={e => setTexto(e.target.value)}
-                enterKeyHint={tactil ? 'enter' : 'send'}
-                onKeyDown={e => { if (e.key === 'Enter' && !e.shiftKey && !e.nativeEvent.isComposing && !tactil) { e.preventDefault(); enviar(); } }}
+                enterKeyHint={enterEnvia(prefs, tactil) ? 'send' : 'enter'}
+                onKeyDown={e => { if (e.key === 'Enter' && !e.shiftKey && !e.nativeEvent.isComposing && enterEnvia(prefs, tactil)) { e.preventDefault(); enviar(); } }}
               />
               {hayVoz && (
                 <button type="button" className={estilos.microfono} aria-pressed={dictando} disabled={bloqueado || ocupado}

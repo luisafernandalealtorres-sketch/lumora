@@ -70,7 +70,7 @@ test('el asistente es una acción, no una ruta', () => {
 test('barra móvil: Home, Panel y Metas; el resto va en Más', () => {
   assert.deepEqual(elementosBarraMovil().map(e => e.id), ['mi-dia', 'panel', 'metas']);
   const mas = elementosMas({ desarrollo: false }).map(e => e.id);
-  assert.deepEqual(mas, ['life-pulse', 'focus', 'habitos', 'atencion', 'finanzas', 'salud', 'jornada', 'biblioteca', 'cerebro', 'asistente', 'conexiones', 'proyectos']);
+  assert.deepEqual(mas, ['life-pulse', 'focus', 'habitos', 'atencion', 'finanzas', 'salud', 'jornada', 'biblioteca', 'cerebro', 'asistente', 'conexiones', 'proyectos', 'lu-ajustes']);
 });
 
 test('itemDeRuta: exacta, con consulta, con barra final y desconocida', () => {

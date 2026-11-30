@@ -492,10 +492,10 @@ test('proponer_registro limpia cada clase con los límites de su formulario y re
   assert.equal(ctx.supabase.llamadas.length, 0);
 });
 
-test('en celular Enter hace salto de línea y se envía con el botón; en computador Enter envía', () => {
+test('Enter depende de la preferencia de Ajustes de Lu y, en automático, de si el dispositivo es táctil', () => {
   const d = readFileSync(new URL('../components/shell/AssistantDrawer.js', import.meta.url), 'utf8');
   assert.match(d, /\(pointer: coarse\)/);
-  assert.match(d, /!e\.shiftKey && !e\.nativeEvent\.isComposing && !tactil/);
+  assert.match(d, /!e\.shiftKey && !e\.nativeEvent\.isComposing && enterEnvia\(prefs, tactil\)/);
 });
 
 test('consultar_habitos y proponer_avance_habito: solo hábitos activos, valor según el tipo y fecha acotada', async () => {
