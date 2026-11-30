@@ -3,7 +3,7 @@
 // así que se limita en filas y en texto. Ninguna escribe nada. `proponer_recuerdo` solo PROPONE: no guarda.
 import { normalizarTareas, normalizarDudas, MAX_TAREAS } from './tareas.js';
 import { validarEvento, choques, calendariosEscribibles, MENSAJES_EVENTO } from '../domain/eventos.js';
-import { normalizarGastos, normalizarJornada, normalizarPlan, normalizarBiblioteca, idsValidos, MAX_GASTOS } from './acciones.js';
+import { normalizarGastos, normalizarJornada, normalizarPlan, normalizarBiblioteca, normalizarNota, normalizarIngresos, normalizarMeta, normalizarRegistro, CLASES_REGISTRO, idsValidos, MAX_GASTOS, MAX_INGRESOS, MAX_HITOS } from './acciones.js';
 import { estadoCorreos, correosVisibles } from '../domain/correos.js';
 import { resumenPendientes, prioridadesHoy, avanceMetas, resumenGastos } from '../domain/resumen.js';
 import { sumarDias } from '../domain/fechas.js';
@@ -147,6 +147,91 @@ export const HERRAMIENTAS = [
     strict: true,
   },
   {
+    name: 'proponer_nota',
+    description: 'Propone guardar una NOTA en el Cerebro de Luisa (una idea, apunte o acuerdo) con las palabras de ella. NO la guarda: muestra una tarjeta que ella revisa y aprueba.',
+    input_schema: {
+      type: 'object',
+      properties: {
+        titulo: { type: 'string', description: 'Título corto, de 2 a 120 caracteres.' },
+        contenido: { type: 'string', description: 'El cuerpo de la nota con lo que ella dijo, hasta 4000 caracteres; cadena vacía si solo hay título.' },
+        etiquetas: { type: 'array', items: { type: 'string' }, description: 'Hasta 5 etiquetas cortas en minúsculas (por ejemplo idea).' },
+        frente: { type: 'string', description: 'Slug exacto de la lista de frentes asignables, o cadena vacía si no está claro.' },
+      },
+      required: ['titulo', 'contenido', 'etiquetas', 'frente'],
+      additionalProperties: false,
+    },
+    strict: false,
+  },
+  {
+    name: 'proponer_ingresos',
+    description: 'Propone registrar uno o varios INGRESOS (plata que entró) que Luisa te contó. NO los guarda: muestra una tarjeta que ella revisa y aprueba. Solo ingresos que ella dijo; no inventes valores ni fuentes.',
+    input_schema: {
+      type: 'object',
+      properties: {
+        ingresos: {
+          type: 'array',
+          description: `De 1 a ${MAX_INGRESOS} ingresos.`,
+          items: {
+            type: 'object',
+            properties: {
+              fecha: { type: 'string', description: 'AAAA-MM-DD; cadena vacía si no la dijo (se usa hoy).' },
+              fuente: { type: 'string', description: 'De dónde o de quién viene el dinero, de 2 a 80 caracteres.' },
+              valor_cop: { type: 'number', description: 'Valor en pesos colombianos, entero y mayor que 0.' },
+              frente: { type: 'string', description: 'Slug exacto de la lista de frentes asignables, o cadena vacía si no está claro.' },
+            },
+            required: ['fecha', 'fuente', 'valor_cop', 'frente'],
+            additionalProperties: false,
+          },
+        },
+      },
+      required: ['ingresos'],
+      additionalProperties: false,
+    },
+    strict: false,
+  },
+  {
+    name: 'proponer_meta',
+    description: 'Propone crear una META (un objetivo) de Luisa, con sus hitos opcionales (pasos). NO la crea: muestra una tarjeta que ella revisa y aprueba. Usa solo lo que ella dijo; no inventes fechas.',
+    input_schema: {
+      type: 'object',
+      properties: {
+        titulo: { type: 'string', description: 'El objetivo, de 3 a 120 caracteres.' },
+        descripcion: { type: 'string', description: 'Detalle breve o cadena vacía.' },
+        frente: { type: 'string', description: 'Slug exacto de la lista de frentes asignables, o cadena vacía si no está claro.' },
+        fecha_meta: { type: 'string', description: 'AAAA-MM-DD si ella dio una fecha futura; cadena vacía si no.' },
+        hitos: { type: 'array', items: { type: 'string' }, description: `Hasta ${MAX_HITOS} pasos para lograrla; [] si no dio ninguno.` },
+      },
+      required: ['titulo', 'descripcion', 'frente', 'fecha_meta', 'hitos'],
+      additionalProperties: false,
+    },
+    strict: false,
+  },
+  {
+    name: 'proponer_registro',
+    description: 'Propone crear UN registro de otra pantalla: un hábito nuevo, una medida de salud (peso, cintura…), un pago fijo mensual (recurrente), una deuda o un presupuesto mensual por categoría. NO lo guarda: muestra una tarjeta que ella revisa y aprueba. Llena solo los campos de la clase elegida y deja el resto vacío. Usa solo lo que ella dijo.',
+    input_schema: {
+      type: 'object',
+      properties: {
+        clase: { type: 'string', enum: CLASES_REGISTRO, description: 'habito, medida, recurrente, deuda o presupuesto.' },
+        nombre: { type: 'string', description: 'habito: nombre del hábito. medida: qué se mide (Peso, Cintura…). recurrente: nombre del pago. deuda: a quién o qué. presupuesto: categoría exacta (Comida, Transporte, Servicios, Salud, Entretenimiento, Compras u Otros).' },
+        valor: { type: 'number', description: 'medida: el valor medido. recurrente: valor mensual en pesos. deuda: monto total en pesos. presupuesto: monto mensual en pesos. habito de cantidad: objetivo diario.' },
+        fecha: { type: 'string', description: 'medida: AAAA-MM-DD; vacío para hoy.' },
+        unidad: { type: 'string', description: 'medida o hábito de cantidad: kg, cm, vasos… ; vacío si no aplica.' },
+        dia_mes: { type: 'number', description: 'recurrente: día del mes del pago (1 a 31).' },
+        categoria: { type: 'string', description: 'recurrente: categoría de gasto; vacío si no la dijo.' },
+        frente: { type: 'string', description: 'recurrente: slug exacto de la lista de frentes asignables; vacío si no está claro.' },
+        sentido: { type: 'string', enum: ['debo', 'me_deben', ''], description: 'deuda: debo (ella debe) o me_deben.' },
+        saldo: { type: 'number', description: 'deuda: lo que falta por pagar en pesos; 0 o vacío si es igual al total.' },
+        cuota: { type: 'number', description: 'deuda: cuota mensual en pesos; 0 si no la dijo.' },
+        modalidad: { type: 'string', enum: ['check', 'cantidad', ''], description: 'habito: check (sí o no) o cantidad.' },
+        veces_semana: { type: 'number', description: 'habito: veces por semana (1 a 7); 7 si no lo dijo.' },
+      },
+      required: ['clase', 'nombre'],
+      additionalProperties: false,
+    },
+    strict: false,
+  },
+  {
     name: 'proponer_evento',
     description: 'Propone a Luisa agendar UN evento en su calendario de Google. NO lo crea: muestra una tarjeta que ella revisa (calendario, fecha, hora, duración) y aprueba; la tarjeta avisa si choca con algo de su agenda. Solo funciona si alguna cuenta tiene activado «agendar». No invita a nadie. Calcula la fecha con la fecha de hoy.',
     input_schema: {
@@ -283,6 +368,10 @@ export async function ejecutarHerramienta(nombre, entrada, ctx) {
       case 'proponer_tareas': return proponerTareas(e, ctx);
       case 'proponer_completar_pendientes': return await proponerCompletar(e, ctx);
       case 'proponer_gastos': return proponerGastos(e, ctx);
+      case 'proponer_nota': return proponerNota(e, ctx);
+      case 'proponer_ingresos': return proponerIngresos(e, ctx);
+      case 'proponer_meta': return proponerMeta(e, ctx);
+      case 'proponer_registro': return proponerRegistro(e, ctx);
       case 'proponer_evento': return await proponerEvento(e, ctx);
       case 'proponer_jornada': return proponerJornada(e, ctx);
       case 'proponer_plan_semana': return proponerPlan(e, ctx);
@@ -510,6 +599,34 @@ function proponerBiblioteca(e, ctx) {
   if (!item) return invalida('item_invalido', 'El título necesita de 2 a 200 caracteres.');
   ctx.emitir?.({ tipo: 'propuesta_biblioteca', item });
   return propuesta(null);
+}
+
+function proponerNota(e, ctx) {
+  const nota = normalizarNota(e, { frentesValidos: ctx.frentesValidos ?? [] });
+  if (!nota) return invalida('nota_invalida', 'El título necesita de 2 a 120 caracteres.');
+  ctx.emitir?.({ tipo: 'propuesta_nota', nota });
+  return propuesta(null);
+}
+
+function proponerIngresos(e, ctx) {
+  const { ingresos, descartados } = normalizarIngresos(e.ingresos, { frentesValidos: ctx.frentesValidos ?? [], hoy: ctx.hoy });
+  if (!ingresos.length) return invalida('sin_ingresos', 'No llegó ningún ingreso válido (fuente de 2 a 80 caracteres y valor mayor que 0).');
+  ctx.emitir?.({ tipo: 'propuesta_ingresos', ingresos, descartados });
+  return propuesta(ingresos.length, { descartados, maximo: MAX_INGRESOS });
+}
+
+function proponerMeta(e, ctx) {
+  const meta = normalizarMeta(e, { frentesValidos: ctx.frentesValidos ?? [], hoy: ctx.hoy });
+  if (!meta) return invalida('meta_invalida', 'El título de la meta necesita de 3 a 120 caracteres.');
+  ctx.emitir?.({ tipo: 'propuesta_meta', meta });
+  return propuesta(null, { hitos: meta.hitos.length, maximo_hitos: MAX_HITOS });
+}
+
+function proponerRegistro(e, ctx) {
+  const registro = normalizarRegistro(e, { frentesValidos: ctx.frentesValidos ?? [], hoy: ctx.hoy });
+  if (!registro) return invalida('registro_invalido', 'Faltan datos válidos para esa clase (por ejemplo nombre y valor mayor que 0; el presupuesto necesita una categoría exacta; el pago fijo, el día del mes).');
+  ctx.emitir?.({ tipo: 'propuesta_registro', registro });
+  return propuesta(null, { clase: registro.clase });
 }
 
 const FRENTES_AREA = ['tanku', 'ticketcode', 'personal', 'salud', 'familia', 'otros'];

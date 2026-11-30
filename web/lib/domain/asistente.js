@@ -29,7 +29,6 @@ export function puedeEnviar(id) {
 export const FUTURO_ASISTENTE = [
   'Redactar borradores de correo y responder',
   'Mover o borrar eventos',
-  'Leer PDF y Word adjuntos',
 ];
 
 /** Mensajes para cada código de error del servidor (nunca se muestra el texto original). */

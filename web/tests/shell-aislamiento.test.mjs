@@ -53,7 +53,7 @@ test('las tarjetas de aprobación de Lu solo guardan lo permitido: nunca borran,
   const js = sinComentarios(leer('components/shell/TarjetasLu.js'));
   assert.ok(!/\bfetch\(|from\('[^']+'\)\s*\.delete\(|\.rpc\(/.test(js), 'sin red, sin borrar filas, sin funciones');
   const tablas = [...js.matchAll(/\.from\('([^']+)'\)/g)].map(m => m[1]).sort();
-  assert.deepEqual([...new Set(tablas)], ['biblioteca', 'gastos', 'jornadas', 'pendientes']);
+  assert.deepEqual([...new Set(tablas)], ['biblioteca', 'deudas', 'gastos', 'habitos', 'hitos', 'ingresos', 'jornadas', 'medidas', 'metas', 'notas', 'pendientes', 'presupuestos', 'recurrentes']);
   assert.match(js, /from\('pendientes'\)\.update\(\{ hecho: true, hecho_en/, 'pendientes: solo marcar como hechos');
   assert.match(js, /from\('gastos'\)\.insert\(/);
   assert.match(js, /from\('biblioteca'\)\.insert\(/);

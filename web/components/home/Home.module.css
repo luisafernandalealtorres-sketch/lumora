@@ -150,8 +150,7 @@
 .kpiDetalle { color: var(--ds-text-2); font-size: var(--ds-text-xs); }
 .kpiEnlace { display: inline-flex; align-items: center; min-height: 44px; font-size: var(--ds-text-xs); }
 @media (max-width: 767px) {
-  .kpis { display: flex; overflow-x: auto; scroll-snap-type: x mandatory; gap: var(--ds-space-3); padding-bottom: var(--ds-space-2); }
-  .kpi { flex: 0 0 70%; scroll-snap-align: start; }
+  .kpis { grid-template-columns: repeat(2, minmax(0, 1fr)); }
 }
 
 /* ---- Fuentes y accesos rápidos ---- */

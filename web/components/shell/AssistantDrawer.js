@@ -10,7 +10,7 @@ import { claseReconocimiento, IDIOMA_DICTADO, unirDictado, textoDeResultados, me
 import { calendariosEscribibles } from '@/lib/domain/eventos';
 import { prepararImagen, MENSAJES_FOTO } from './prepararImagen';
 import { prepararArchivo, MENSAJES_ARCHIVO } from './prepararArchivo';
-import { TarjetaCompletar, TarjetaGastos, TarjetaJornada, TarjetaPlan, TarjetaBiblioteca, TarjetaEvento } from './TarjetasLu';
+import { TarjetaCompletar, TarjetaGastos, TarjetaJornada, TarjetaPlan, TarjetaBiblioteca, TarjetaEvento, TarjetaNota, TarjetaIngresos, TarjetaMeta, TarjetaRegistro } from './TarjetasLu';
 import { nombreFrenteActivo } from '@/lib/domain/frenteActivo';
 import {
   estadoAsistente, puedeEnviar, FUTURO_ASISTENTE, leerEventos, mensajeDeError, estadoDeError, textoConsulta, textoPresupuesto, bloquesDeTexto,
@@ -19,6 +19,8 @@ import { useShell } from './ShellProvider';
 import { useDialogo } from './useDialogo';
 import { useFrenteActivo } from './useFrenteActivo';
 import estilos from './AssistantDrawer.module.css';
+
+const SUGERENCIAS = ['¿Qué tengo hoy?', 'Resume mis pendientes', '¿Cuánto he gastado este mes?'];
 
 // Asistente: chat de SOLO LECTURA. Consulta tus datos a través del servidor (la clave de la IA nunca llega aquí),
 // no cambia nada y solo guarda un recuerdo cuando tú lo apruebas. La conversación no se guarda: al cerrar el panel empieza limpia.
@@ -60,6 +62,31 @@ export default function AssistantDrawer() {
   const [archivo, setArchivo] = useState(null);         // documento listo para enviar: { tipo, nombre, datos | texto, detalle }
   const [errorArchivo, setErrorArchivo] = useState('');
   const entradaCamara = useRef(null);                // abre la cámara trasera en el celular
+  const campo = useRef(null);                        // la caja de texto (crece con lo escrito)
+  const [menu, setMenu] = useState(false);           // menú «+» de adjuntar
+  const [tactil, setTactil] = useState(false);       // celular o tableta: Enter hace salto de línea y se envía con el botón
+  useEffect(() => {
+    const mq = window.matchMedia('(pointer: coarse)');
+    const act = () => setTactil(mq.matches);
+    act();
+    mq.addEventListener('change', act);
+    return () => mq.removeEventListener('change', act);
+  }, []);
+
+  useEffect(() => {
+    const el = campo.current;
+    if (!el) return;
+    el.style.height = 'auto';
+    el.style.height = `${Math.min(el.scrollHeight, 132)}px`;
+  }, [texto, asistenteAbierto]);
+  useEffect(() => {
+    if (!menu) return undefined;
+    const fuera = e => { if (!e.target.closest?.(`.${estilos.mas}`)) setMenu(false); };
+    const tecla = e => { if (e.key === 'Escape') { e.stopPropagation(); setMenu(false); } };
+    document.addEventListener('mousedown', fuera);
+    document.addEventListener('keydown', tecla, true);
+    return () => { document.removeEventListener('mousedown', fuera); document.removeEventListener('keydown', tecla, true); };
+  }, [menu]);
 
   useEffect(() => {
     const mq = window.matchMedia('(max-width: 767px)');
@@ -89,7 +116,7 @@ export default function AssistantDrawer() {
     if (asistenteAbierto) return;
     abortar.current?.abort();
     reco.current?.abort?.();
-    setMensajes([]); setTexto(''); setEstado('disponible'); setConsulta(''); setError(''); setAviso(''); setPropuestas([]); setVerMemoria(false); setTarjetas([]); setErrorTareas(''); setCreadas(''); setAcciones([]); setErrorVoz(''); setFoto(null); setErrorFoto(''); setArchivo(null); setErrorArchivo('');
+    setMenu(false); setMensajes([]); setTexto(''); setEstado('disponible'); setConsulta(''); setError(''); setAviso(''); setPropuestas([]); setVerMemoria(false); setTarjetas([]); setErrorTareas(''); setCreadas(''); setAcciones([]); setErrorVoz(''); setFoto(null); setErrorFoto(''); setArchivo(null); setErrorArchivo('');
   }, [asistenteAbierto]);
 
   const cargarMemoria = useCallback(async () => {
@@ -145,7 +172,7 @@ export default function AssistantDrawer() {
           else if (ev.tipo === 'texto' && typeof ev.delta === 'string') { huboTexto = true; setConsulta(''); setMensajes(m => m.map((x, i) => (i === m.length - 1 ? { ...x, content: x.content + ev.delta } : x))); }
           else if (ev.tipo === 'propuesta_memoria' && typeof ev.texto === 'string') setPropuestas(p => [...p, { id: `${Date.now()}-${p.length}`, texto: ev.texto, estado: 'pendiente' }]);
           else if (ev.tipo === 'propuesta_tareas' && Array.isArray(ev.tareas)) setTarjetas(t => [...t, { id: `${Date.now()}-${t.length}`, dudas: Array.isArray(ev.dudas) ? ev.dudas : [], items: ev.tareas.map((x, i) => ({ k: i, incluir: true, texto: x.texto, frente: x.frente ?? '', fecha_limite: x.fecha_limite ?? '', prioridad: x.prioridad })) }]);
-          else if (['propuesta_completar', 'propuesta_gastos', 'propuesta_jornada', 'propuesta_plan', 'propuesta_biblioteca', 'propuesta_evento'].includes(ev.tipo)) setAcciones(a => [...a, { id: `${Date.now()}-${a.length}`, tipo: ev.tipo, propuesta: ev }]);
+          else if (['propuesta_completar', 'propuesta_gastos', 'propuesta_jornada', 'propuesta_plan', 'propuesta_biblioteca', 'propuesta_evento', 'propuesta_nota', 'propuesta_ingresos', 'propuesta_meta', 'propuesta_registro'].includes(ev.tipo)) setAcciones(a => [...a, { id: `${Date.now()}-${a.length}`, tipo: ev.tipo, propuesta: ev }]);
           else if (ev.tipo === 'rechazo') setError('No puedo ayudar con eso.');
           else if (ev.tipo === 'cortada') setError('La respuesta quedó incompleta. Pídeme que continúe o hazme la pregunta más corta.');
           else if (ev.tipo === 'aviso' && ev.codigo === 'uso_no_registrado') setAviso('No pude registrar el costo de esta respuesta.');
@@ -280,17 +307,21 @@ export default function AssistantDrawer() {
           {mensajes.length === 0 && (
             <div className={estilos.vacio}>
               <p className={estilos.texto}>
-                {bloqueado ? `${info.descripcion} Cuando esté conectado podrás preguntarme por tu día, pendientes, agenda, gastos, metas y notas.` : '¡Hola! Soy Lu, de Lumora. Pregúntame por tu día, pendientes, agenda, correos, gastos, metas o notas. Si quieres crear pendientes, gastos o eventos, o guardar una jornada, te preparo una tarjeta y nada se guarda hasta que tú la apruebes.'}
+                {bloqueado ? `${info.descripcion} Cuando esté conectado podrás preguntarme por tu día, pendientes, agenda, gastos, metas y notas.` : '¡Hola! Soy Lu. Pregúntame o pídeme algo; si hay que guardar algo, te preparo una tarjeta y nada se guarda hasta que la apruebes.'}
               </p>
-              <p className={estilos.rotulo}>Todavía no hago</p>
-              <ul className={estilos.futuro}>
-                {FUTURO_ASISTENTE.map(t => (
-                  <li key={t} className={estilos.punto}>
-                    <span>{t}</span>
-                    <Chip tono="neutro" tamano="sm">Pendiente</Chip>
-                  </li>
-                ))}
-              </ul>
+              {!bloqueado && (
+                <div className={estilos.sugerencias}>
+                  {SUGERENCIAS.map(s => (
+                    <button key={s} type="button" className={estilos.sugerencia} onClick={() => { setTexto(s); campo.current?.focus(); }}>{s}</button>
+                  ))}
+                </div>
+              )}
+              <details className={estilos.futuroCaja}>
+                <summary className={estilos.futuroResumen}>Lo que todavía no hago</summary>
+                <ul className={estilos.futuro}>
+                  {FUTURO_ASISTENTE.map(t => <li key={t} className={estilos.punto}>{t}</li>)}
+                </ul>
+              </details>
             </div>
           )}
 
@@ -354,6 +385,10 @@ export default function AssistantDrawer() {
             const comunes = { key: a.id, propuesta: a.propuesta, onListo: m => cerrarAccion(a.id, m), onDescartar: () => cerrarAccion(a.id, '') };
             if (a.tipo === 'propuesta_completar') return <TarjetaCompletar {...comunes} />;
             if (a.tipo === 'propuesta_gastos') return <TarjetaGastos {...comunes} frentes={frentes} />;
+            if (a.tipo === 'propuesta_nota') return <TarjetaNota {...comunes} frentes={frentes} />;
+            if (a.tipo === 'propuesta_ingresos') return <TarjetaIngresos {...comunes} frentes={frentes} />;
+            if (a.tipo === 'propuesta_meta') return <TarjetaMeta {...comunes} frentes={frentes} />;
+            if (a.tipo === 'propuesta_registro') return <TarjetaRegistro {...comunes} frentes={frentes} />;
             if (a.tipo === 'propuesta_jornada') return <TarjetaJornada {...comunes} />;
             if (a.tipo === 'propuesta_plan') return <TarjetaPlan {...comunes} />;
             if (a.tipo === 'propuesta_evento') return <TarjetaEvento {...comunes} calendarios={calendarios} agenda={agendaSemana} />;
@@ -388,57 +423,76 @@ export default function AssistantDrawer() {
         )}
 
         <form className={estilos.compositor} onSubmit={e => { e.preventDefault(); enviar(); }}>
-          <label className={estilos.rotulo} htmlFor="asistente-mensaje">Mensaje</label>
-          <textarea
-            id="asistente-mensaje"
-            className={estilos.campo}
-            rows={2}
-            maxLength={12000}
-            value={texto}
-            disabled={bloqueado}
-            placeholder={bloqueado ? 'Disponible cuando se conecte el asistente' : 'Escribe tu pregunta'}
-            onChange={e => setTexto(e.target.value)}
-            onKeyDown={e => { if (e.key === 'Enter' && !e.shiftKey && !e.nativeEvent.isComposing) { e.preventDefault(); enviar(); } }}
-          />
           <input ref={entradaFoto} type="file" accept="image/*" className={estilos.oculto} onChange={elegirFoto} aria-label="Elegir foto de un recibo" tabIndex={-1} />
           <input ref={entradaCamara} type="file" accept="image/*" capture="environment" className={estilos.oculto} onChange={elegirFoto} aria-label="Tomar foto de un recibo con la cámara" tabIndex={-1} />
-          {foto && (
-            <div className={estilos.foto}>
-              <img src={foto.vista} alt="Foto del recibo que se enviará" className={estilos.fotoImg} />
-              <button type="button" className={estilos.secundario} onClick={quitarFoto}>Quitar foto</button>
+          <input ref={entradaArchivo} type="file" accept=".pdf,.docx,application/pdf,application/vnd.openxmlformats-officedocument.wordprocessingml.document" className={estilos.oculto} onChange={elegirArchivo} aria-label="Elegir un PDF o un Word para adjuntar" tabIndex={-1} />
+          {(foto || archivo) && (
+            <div className={estilos.adjuntos}>
+              {foto && (
+                <div className={estilos.adjunto}>
+                  <img src={foto.vista} alt="Foto del recibo que se enviará" className={estilos.fotoImg} />
+                  <button type="button" className={estilos.quitar} onClick={quitarFoto} aria-label="Quitar foto"><Icon name="x" size={16} /></button>
+                </div>
+              )}
+              {archivo && (
+                <div className={estilos.adjunto}>
+                  <span className={estilos.archivoChip}><Icon name="file" size={16} /> <span className={estilos.archivoNombre}>{archivo.nombre}</span> <span className={estilos.conFoto}>{archivo.detalle}{archivo.truncado ? ' · solo el comienzo' : ''}</span></span>
+                  <button type="button" className={estilos.quitar} onClick={() => setArchivo(null)} aria-label="Quitar archivo"><Icon name="x" size={16} /></button>
+                </div>
+              )}
             </div>
           )}
           {errorFoto && <p className={estilos.error} role="alert">{errorFoto}</p>}
-          <input ref={entradaArchivo} type="file" accept=".pdf,.docx,application/pdf,application/vnd.openxmlformats-officedocument.wordprocessingml.document" className={estilos.oculto} onChange={elegirArchivo} aria-label="Elegir un PDF o un Word para adjuntar" tabIndex={-1} />
-          {archivo && (
-            <div className={estilos.foto}>
-              <span className={estilos.conFoto}>📎 {archivo.nombre} · {archivo.detalle}{archivo.truncado ? ' (se envía solo el comienzo)' : ''}</span>
-              <button type="button" className={estilos.secundario} onClick={() => setArchivo(null)}>Quitar archivo</button>
-            </div>
-          )}
           {errorArchivo && <p className={estilos.error} role="alert">{errorArchivo}</p>}
-          <div className={estilos.botonesFoto}>
-            <button type="button" className={estilos.mic} disabled={bloqueado || ocupado} onClick={() => entradaCamara.current?.click()}
-              aria-label="Tomar la foto de un recibo con la cámara (se envía a la IA para leerla y no se guarda)">
-              <Icon name="camera" size={18} /> {foto ? 'Tomar otra' : 'Tomar foto'}
-            </button>
-            <button type="button" className={estilos.mic} disabled={bloqueado || ocupado} onClick={() => entradaFoto.current?.click()}
-              aria-label="Elegir una foto de un recibo de la galería (se envía a la IA para leerla y no se guarda)">
-              Elegir foto
-            </button>
-            <button type="button" className={estilos.mic} disabled={bloqueado || ocupado} onClick={() => entradaArchivo.current?.click()}
-              aria-label="Adjuntar un PDF o un Word (se envía a la IA para leerlo y no se guarda)">
-              {archivo ? 'Cambiar archivo' : 'Adjuntar PDF o Word'}
+          {errorVoz && <p className={estilos.error} role="alert">{errorVoz}</p>}
+          <div className={estilos.barra}>
+            <div className={estilos.mas}>
+              <button type="button" className={estilos.redondo} aria-label="Adjuntar" aria-haspopup="menu" aria-expanded={menu} disabled={bloqueado || ocupado} onClick={() => setMenu(v => !v)}>
+                <Icon name="plus" size={22} />
+              </button>
+              {menu && (
+                <div className={estilos.menu} role="menu" aria-label="Adjuntar">
+                  <button type="button" role="menuitem" className={estilos.opcion} onClick={() => { setMenu(false); entradaCamara.current?.click(); }}
+                    title="Se envía a la IA para leerla y no se guarda">
+                    <Icon name="camera" size={20} /> Tomar foto
+                  </button>
+                  <button type="button" role="menuitem" className={estilos.opcion} onClick={() => { setMenu(false); entradaFoto.current?.click(); }}
+                    title="Se envía a la IA para leerla y no se guarda">
+                    <Icon name="plus" size={20} /> Elegir foto
+                  </button>
+                  <button type="button" role="menuitem" className={estilos.opcion} onClick={() => { setMenu(false); entradaArchivo.current?.click(); }}
+                    title="Se envía a la IA para leerlo y no se guarda">
+                    <Icon name="file" size={20} /> PDF o Word
+                  </button>
+                </div>
+              )}
+            </div>
+            <div className={estilos.entrada}>
+              <textarea
+                id="asistente-mensaje"
+                ref={campo}
+                className={estilos.campo}
+                rows={1}
+                maxLength={12000}
+                value={texto}
+                disabled={bloqueado}
+                aria-label="Mensaje"
+                placeholder={bloqueado ? 'Disponible cuando se conecte el asistente' : dictando ? 'Escuchando…' : 'Escribe un mensaje'}
+                onChange={e => setTexto(e.target.value)}
+                enterKeyHint={tactil ? 'enter' : 'send'}
+                onKeyDown={e => { if (e.key === 'Enter' && !e.shiftKey && !e.nativeEvent.isComposing && !tactil) { e.preventDefault(); enviar(); } }}
+              />
+              {hayVoz && (
+                <button type="button" className={estilos.microfono} aria-pressed={dictando} disabled={bloqueado || ocupado}
+                  aria-label={dictando ? 'Dejar de dictar' : 'Dictar con la voz (el navegador envía el audio a su servicio de voz)'} onClick={alternarDictado}>
+                  <Icon name="mic" size={20} />
+                </button>
+              )}
+            </div>
+            <button type="submit" className={estilos.enviar} aria-label={ocupado ? 'Respondiendo' : 'Enviar'} disabled={bloqueado || ocupado || (!texto.trim() && !foto && !archivo)}>
+              <Icon name="send" size={20} />
             </button>
           </div>
-          {hayVoz && (
-            <button type="button" className={estilos.mic} aria-pressed={dictando} disabled={bloqueado || ocupado}
-              aria-label={dictando ? 'Dejar de dictar' : 'Dictar con la voz (el navegador envía el audio a su servicio de voz)'} onClick={alternarDictado}>
-              <Icon name="mic" size={18} /> {dictando ? 'Escuchando… pulsa para parar' : 'Dictar'}
-            </button>
-          )}
-          {errorVoz && <p className={estilos.error} role="alert">{errorVoz}</p>}
-          <button type="submit" className={estilos.enviar} disabled={bloqueado || ocupado || (!texto.trim() && !foto && !archivo)}>{ocupado ? 'Respondiendo…' : 'Enviar'}</button>
         </form>
       </aside>
     </div>

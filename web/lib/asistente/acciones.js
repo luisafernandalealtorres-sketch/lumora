@@ -98,6 +98,117 @@ export function normalizarBiblioteca(b) {
   };
 }
 
+// ---------------------------------------------------------------- Notas (Cerebro), ingresos y metas
+export const MAX_INGRESOS = 10;
+export const MAX_HITOS = 10;
+
+/** Nota limpia o null (título obligatorio). Contenido opcional; etiquetas sin «#». */
+export function normalizarNota(n, { frentesValidos = [] } = {}) {
+  const titulo = una(n?.titulo, 120);
+  if (titulo.length < 2) return null;
+  const frente = String(n?.frente ?? '').trim().toLowerCase();
+  return { titulo, contenido: limpiar(n?.contenido, 4000) || null, etiquetas: etiquetasDe(n?.etiquetas), frente: frentesValidos.includes(frente) ? frente : null };
+}
+
+/** Un ingreso limpio o null. Igual que los gastos: valor entero en COP > 0; fecha inválida = hoy; frente fuera de la lista = null. */
+export function normalizarIngreso(i, { frentesValidos = [], hoy } = {}) {
+  const fuente = una(i?.fuente, 80);
+  const valor = valorCop(i?.valor_cop);
+  if (fuente.length < 2 || !Number.isFinite(valor) || valor <= 0 || valor > 1_000_000_000_000) return null;
+  const frente = String(i?.frente ?? '').trim().toLowerCase();
+  return { fecha: fechaValida(i?.fecha) ?? hoy ?? null, fuente, valor_cop: valor, frente: frentesValidos.includes(frente) ? frente : null };
+}
+
+export function normalizarIngresos(lista, opciones) {
+  const ingresos = [];
+  let descartados = 0;
+  for (const i of Array.isArray(lista) ? lista : []) {
+    const n = normalizarIngreso(i, opciones);
+    if (!n || ingresos.length >= MAX_INGRESOS) { descartados++; continue; }
+    ingresos.push(n);
+  }
+  return { ingresos, descartados };
+}
+
+/** Filas para insertar en `ingresos` a partir de lo que quedó en la tarjeta. Exige frente en cada una. */
+export function filasIngresos(ingresos, frentesValidos) {
+  const filas = [];
+  for (const i of ingresos ?? []) {
+    const n = normalizarIngreso(i, { frentesValidos });
+    if (!n) return { error: 'valor' };
+    if (!n.frente || !n.fecha) return { error: 'frente' };
+    filas.push({ fecha: n.fecha, fuente: n.fuente, valor_cop: n.valor_cop, frente: n.frente });
+  }
+  return filas.length ? { filas } : { error: 'vacio' };
+}
+
+/** Meta limpia (con hitos) o null. Título obligatorio; fecha opcional, no pasada. Hasta 10 hitos de 2 a 120 caracteres. */
+export function normalizarMeta(m, { frentesValidos = [], hoy } = {}) {
+  const titulo = una(m?.titulo, 120);
+  if (titulo.length < 3) return null;
+  const frente = String(m?.frente ?? '').trim().toLowerCase();
+  const fecha = fechaValida(m?.fecha_meta);
+  return {
+    titulo,
+    descripcion: limpiar(m?.descripcion, 600) || null,
+    frente: frentesValidos.includes(frente) ? frente : null,
+    fecha_meta: fecha && (!hoy || fecha >= hoy) ? fecha : null,
+    hitos: [...new Set((Array.isArray(m?.hitos) ? m.hitos : []).map(h => una(h, 120)).filter(h => h.length >= 2))].slice(0, MAX_HITOS),
+  };
+}
+
+// ---------------------------------------------------------------- Hábitos, medidas de salud, pagos fijos, deudas y presupuestos
+export const CLASES_REGISTRO = ['habito', 'medida', 'recurrente', 'deuda', 'presupuesto'];
+
+/** Número con decimales («62,5», «62.5»); NaN si no es un número. */
+export function decimal(v) {
+  if (typeof v === 'number') return Number.isFinite(v) ? v : Number.NaN;
+  const t = String(v ?? '').replace(/[\s$]/g, '').replace(',', '.');
+  return /^-?\d+(\.\d+)?$/.test(t) ? Number(t) : Number.NaN;
+}
+
+/**
+ * Un registro de otra pantalla (hábito, medida, pago fijo, deuda o presupuesto) limpio, o null si no sirve.
+ * Cada clase usa los mismos campos y límites que su formulario en la app.
+ */
+export function normalizarRegistro(r, { frentesValidos = [], hoy } = {}) {
+  const clase = r?.clase;
+  if (!CLASES_REGISTRO.includes(clase)) return null;
+  const nombre = una(r?.nombre, 80);
+  if (nombre.length < 2) return null;
+  const frente = String(r?.frente ?? '').trim().toLowerCase();
+  const frenteOk = frentesValidos.includes(frente) ? frente : null;
+  if (clase === 'habito') {
+    const modalidad = r?.modalidad === 'cantidad' ? 'cantidad' : 'check';
+    const objetivo = modalidad === 'cantidad' ? decimal(r?.valor) : 1;
+    const veces = Math.round(Number(r?.veces_semana));
+    return { clase, nombre, modalidad, unidad: modalidad === 'cantidad' ? una(r?.unidad, 20) || null : null,
+      objetivo_dia: Number.isFinite(objetivo) && objetivo > 0 ? objetivo : 1, veces_semana: Number.isFinite(veces) ? Math.min(7, Math.max(1, veces)) : 7 };
+  }
+  if (clase === 'medida') {
+    const valor = decimal(r?.valor);
+    if (!Number.isFinite(valor) || valor <= 0 || valor > 100000) return null;
+    return { clase, nombre, valor, unidad: una(r?.unidad, 20) || null, fecha: fechaValida(r?.fecha) ?? hoy ?? null };
+  }
+  const valor = valorCop(r?.valor);
+  if (clase === 'presupuesto') {
+    const categoria = CATEGORIAS.find(c => c.toLowerCase() === nombre.toLowerCase());
+    if (!categoria || !Number.isFinite(valor) || valor <= 0 || valor > 1_000_000_000_000) return null;
+    return { clase, nombre: categoria, valor };
+  }
+  if (clase === 'recurrente') {
+    const dia = Math.round(Number(r?.dia_mes));
+    if (!Number.isFinite(valor) || valor < 0 || valor > 1_000_000_000_000 || !Number.isFinite(dia) || dia < 1 || dia > 31) return null;
+    return { clase, nombre, valor, dia_mes: dia, categoria: CATEGORIAS.includes(r?.categoria) ? r.categoria : 'Servicios', frente: frenteOk };
+  }
+  // deuda
+  if (!Number.isFinite(valor) || valor <= 0 || valor > 1_000_000_000_000) return null;
+  const saldo = valorCop(r?.saldo);
+  const cuota = valorCop(r?.cuota);
+  return { clase, nombre, sentido: r?.sentido === 'me_deben' ? 'me_deben' : 'debo', valor,
+    saldo: Number.isFinite(saldo) && saldo >= 0 ? Math.min(saldo, valor) : valor, cuota: Number.isFinite(cuota) && cuota > 0 ? cuota : null };
+}
+
 /** Ids de pendientes pedidos por el modelo: solo textos con forma de uuid, sin repetidos y con tope. */
 export const idsValidos = lista => [...new Set((Array.isArray(lista) ? lista : []).map(x => String(x ?? '').trim().toLowerCase())
   .filter(x => /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/.test(x)))].slice(0, MAX_IDS);

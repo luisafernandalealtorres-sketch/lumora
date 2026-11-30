@@ -114,10 +114,10 @@ const ctxDe = (tablas, extra = {}) => ({
 });
 const json = r => JSON.parse(r.contenido);
 
-test('cada herramienta es estricta y no admite campos de más', () => {
-  assert.equal(NOMBRES_HERRAMIENTAS.length, 16);
+test('cada herramienta no admite campos de más; son estrictas todas menos las cuatro nuevas (la API limita el tamaño de la gramática estricta)', () => {
+  assert.equal(NOMBRES_HERRAMIENTAS.length, 20);
   for (const h of HERRAMIENTAS) {
-    assert.equal(h.strict, true, h.name);
+    assert.equal(h.strict, !['proponer_nota', 'proponer_ingresos', 'proponer_meta', 'proponer_registro'].includes(h.name), h.name);
     assert.equal(h.input_schema.additionalProperties, false, h.name);
     assert.ok(h.description.length > 20, h.name);
   }
@@ -403,7 +403,7 @@ test('el bucle no modifica el historial recibido y envía el modelo, el sistema 
   assert.equal(entrada.length, 1);
   const p = cliente.llamadas[0];
   assert.equal(p.model, 'claude-haiku-5-5');
-  assert.equal(p.tools.length, 16);
+  assert.equal(p.tools.length, 20);
   assert.deepEqual(p.output_config, { effort: 'low' });
   assert.equal(p.tool_choice, undefined, 'nunca se fuerza una herramienta');
   assert.ok(!('temperature' in p) && !('top_p' in p) && !('thinking' in p));
@@ -452,4 +452,48 @@ test('el bucle no registra nada en consola (no puede filtrar claves)', () => {
   for (const f of ['bucle.js', 'herramientas.js', 'costo.js', 'prompt.js', 'privacidad.js']) {
     assert.ok(!/console\./.test(readFileSync(new URL(`../lib/asistente/${f}`, import.meta.url), 'utf8')), f);
   }
+});
+
+// ---------------------------------------------------------------- Notas, ingresos y metas (solo proponen)
+test('proponer_nota, proponer_ingresos y proponer_meta limpian lo del modelo y solo emiten una propuesta', async () => {
+  const eventos = [];
+  const ctx = ctxDe({}, { emitir: e => eventos.push(e), frentesValidos: ['tanku', 'hama'] });
+  await ejecutarHerramienta('proponer_nota', { titulo: ' Idea  EVE ', contenido: 'x', etiquetas: ['#Idea'], frente: 'TANKU' }, ctx);
+  assert.deepEqual(eventos.pop(), { tipo: 'propuesta_nota', nota: { titulo: 'Idea EVE', contenido: 'x', etiquetas: ['idea'], frente: 'tanku' } });
+  assert.equal((await ejecutarHerramienta('proponer_nota', { titulo: 'a', contenido: null, etiquetas: [], frente: null }, ctx)).esError, true);
+  await ejecutarHerramienta('proponer_ingresos', { ingresos: [{ fecha: null, fuente: 'Cliente X', valor_cop: '$ 1.500.000', frente: 'inventado' }, { fecha: null, fuente: '', valor_cop: 5, frente: null }] }, ctx);
+  assert.deepEqual(eventos.pop(), { tipo: 'propuesta_ingresos', ingresos: [{ fecha: '2026-11-20', fuente: 'Cliente X', valor_cop: 1500000, frente: null }], descartados: 1 });
+  assert.equal((await ejecutarHerramienta('proponer_ingresos', { ingresos: [{ fecha: null, fuente: 'X', valor_cop: 0, frente: null }] }, ctx)).esError, true);
+  await ejecutarHerramienta('proponer_meta', { titulo: 'Lanzar EVE', descripcion: null, frente: 'tanku', fecha_meta: '2020-01-01', hitos: ['Prototipo', 'prototipo', 'x', 'Piloto'] }, ctx);
+  assert.deepEqual(eventos.pop(), { tipo: 'propuesta_meta', meta: { titulo: 'Lanzar EVE', descripcion: null, frente: 'tanku', fecha_meta: null, hitos: ['Prototipo', 'prototipo', 'Piloto'] } });
+  assert.equal((await ejecutarHerramienta('proponer_meta', { titulo: 'ab', descripcion: null, frente: null, fecha_meta: null, hitos: [] }, ctx)).esError, true);
+  assert.equal(ctx.supabase.llamadas.length, 0, 'proponer no toca la base');
+});
+
+test('la API rechaza más de 16 parámetros con unión (type: [..]) entre todas las herramientas estrictas: se cuenta aquí', () => {
+  const contar = o => (o && typeof o === 'object' ? (Array.isArray(o.type) ? 1 : 0) + Object.values(o).reduce((s, v) => s + contar(v), 0) : 0);
+  const total = HERRAMIENTAS.filter(h => h.strict).reduce((s, h) => s + contar(h.input_schema), 0);
+  assert.ok(total <= 16, `hay ${total} parámetros con unión; el límite de la API es 16`);
+});
+
+test('proponer_registro limpia cada clase con los límites de su formulario y rechaza lo que no sirve', async () => {
+  const eventos = [];
+  const ctx = ctxDe({}, { emitir: e => eventos.push(e), frentesValidos: ['tanku'] });
+  const prop = async d => { const r = await ejecutarHerramienta('proponer_registro', d, ctx); return r.esError ? null : eventos.pop().registro; };
+  assert.deepEqual(await prop({ clase: 'medida', nombre: 'Peso', valor: '62,5', unidad: 'kg', fecha: '' }), { clase: 'medida', nombre: 'Peso', valor: 62.5, unidad: 'kg', fecha: '2026-11-20' });
+  assert.equal(await prop({ clase: 'medida', nombre: 'Peso', valor: 0 }), null);
+  assert.deepEqual(await prop({ clase: 'presupuesto', nombre: 'comida', valor: 800000 }), { clase: 'presupuesto', nombre: 'Comida', valor: 800000 });
+  assert.equal(await prop({ clase: 'presupuesto', nombre: 'Viajes', valor: 800000 }), null, 'la categoría debe existir');
+  assert.deepEqual(await prop({ clase: 'recurrente', nombre: 'Arriendo', valor: 1200000, dia_mes: 5, categoria: '', frente: 'tanku' }), { clase: 'recurrente', nombre: 'Arriendo', valor: 1200000, dia_mes: 5, categoria: 'Servicios', frente: 'tanku' });
+  assert.equal(await prop({ clase: 'recurrente', nombre: 'Arriendo', valor: 1, dia_mes: 40 }), null);
+  assert.deepEqual(await prop({ clase: 'deuda', nombre: 'Banco', valor: 5000000, saldo: 9000000, cuota: 0, sentido: 'debo' }), { clase: 'deuda', nombre: 'Banco', sentido: 'debo', valor: 5000000, saldo: 5000000, cuota: null }, 'el saldo nunca pasa del total');
+  assert.deepEqual(await prop({ clase: 'habito', nombre: 'Tomar agua', modalidad: 'cantidad', valor: 8, unidad: 'vasos', veces_semana: 9 }), { clase: 'habito', nombre: 'Tomar agua', modalidad: 'cantidad', unidad: 'vasos', objetivo_dia: 8, veces_semana: 7 });
+  assert.equal(await prop({ clase: 'otra', nombre: 'x' }), null);
+  assert.equal(ctx.supabase.llamadas.length, 0);
+});
+
+test('en celular Enter hace salto de línea y se envía con el botón; en computador Enter envía', () => {
+  const d = readFileSync(new URL('../components/shell/AssistantDrawer.js', import.meta.url), 'utf8');
+  assert.match(d, /\(pointer: coarse\)/);
+  assert.match(d, /!e\.shiftKey && !e\.nativeEvent\.isComposing && !tactil/);
 });

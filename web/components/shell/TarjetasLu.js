@@ -2,7 +2,7 @@
 import { useState } from 'react';
 import { createClient } from '@/lib/supabase/client';
 import { hoyBogota, CATEGORIAS } from '@/lib/format';
-import { filasGastos, normalizarJornada, normalizarPlan, normalizarBiblioteca, etiquetasDe, TIPOS_BIBLIOTECA } from '@/lib/asistente/acciones';
+import { filasGastos, filasIngresos, normalizarJornada, normalizarPlan, normalizarBiblioteca, normalizarNota, normalizarMeta, normalizarRegistro, etiquetasDe, TIPOS_BIBLIOTECA } from '@/lib/asistente/acciones';
 import NuevoEvento from '@/components/home/NuevoEvento';
 import estilos from './AssistantDrawer.module.css';
 
@@ -201,6 +201,210 @@ export function TarjetaBiblioteca({ propuesta, onListo, onDescartar }) {
         <select className={estilos.campoMini} value={f.tipo} aria-label="Tipo" onChange={e => setF({ ...f, tipo: e.target.value })}>{TIPOS_BIBLIOTECA.map(t => <option key={t} value={t}>{NOMBRE_TIPO[t]}</option>)}</select>
         <textarea className={estilos.campoMini} rows={5} maxLength={1200} value={f.resumen} aria-label="Resumen" onChange={e => setF({ ...f, resumen: e.target.value })} />
         <input className={estilos.campoMini} type="text" value={f.etiquetas} placeholder="Etiquetas separadas por coma" aria-label="Etiquetas" onChange={e => setF({ ...f, etiquetas: e.target.value })} />
+      </div>
+    </Marco>
+  );
+}
+
+// ---------------------------------------------------------------- Guardar una nota en el Cerebro
+export function TarjetaNota({ propuesta, frentes, onListo, onDescartar }) {
+  const n = propuesta.nota;
+  const [f, setF] = useState({ titulo: n.titulo, contenido: n.contenido ?? '', etiquetas: n.etiquetas.join(', '), frente: n.frente ?? '' });
+  const [error, setError] = useState('');
+  const [ocupado, setOcupado] = useState(false);
+
+  async function guardar() {
+    const v = normalizarNota({ ...f, etiquetas: etiquetasDe(f.etiquetas) }, { frentesValidos: frentes.map(x => x.slug) });
+    if (!v) return setError('Ponle un título a la nota.');
+    if (!v.frente) return setError('Elige el frente de la nota.');
+    setOcupado(true); setError('');
+    const { error: e } = await createClient().from('notas').insert({ titulo: v.titulo, contenido: v.contenido, etiquetas: v.etiquetas, frente: v.frente, actualizado_en: new Date().toISOString() });
+    setOcupado(false);
+    if (e) return setError('No pude guardar la nota. Intenta de nuevo.');
+    onListo('Guardé la nota en tu Cerebro.');
+  }
+
+  return (
+    <Marco titulo="¿Guardo esta nota?" error={error} acciones={<>
+      <button type="button" className={estilos.primario} disabled={ocupado} onClick={guardar}>Guardar nota</button>
+      <button type="button" className={estilos.secundario} onClick={onDescartar}>Descartar</button>
+    </>}>
+      <div className={estilos.tarea}>
+        <input className={estilos.campoMini} type="text" maxLength={120} value={f.titulo} aria-label="Título" onChange={e => setF({ ...f, titulo: e.target.value })} />
+        <textarea className={estilos.campoMini} rows={5} maxLength={4000} value={f.contenido} aria-label="Contenido" onChange={e => setF({ ...f, contenido: e.target.value })} />
+        <input className={estilos.campoMini} type="text" value={f.etiquetas} placeholder="Etiquetas separadas por coma" aria-label="Etiquetas" onChange={e => setF({ ...f, etiquetas: e.target.value })} />
+        <select className={estilos.campoMini} value={f.frente} aria-label="Frente" onChange={e => setF({ ...f, frente: e.target.value })}>
+          <option value="">Elige frente…</option>
+          {frentes.map(x => <option key={x.slug} value={x.slug}>{x.nombre}</option>)}
+        </select>
+      </div>
+    </Marco>
+  );
+}
+
+// ---------------------------------------------------------------- Registrar ingresos
+export function TarjetaIngresos({ propuesta, frentes, onListo, onDescartar }) {
+  const [items, setItems] = useState(() => propuesta.ingresos.map((g, k) => ({ k, incluir: true, ...g, valor_cop: String(g.valor_cop), frente: g.frente ?? '' })));
+  const [error, setError] = useState('');
+  const [ocupado, setOcupado] = useState(false);
+  const cambiar = (k, c) => setItems(xs => xs.map(x => (x.k === k ? { ...x, ...c } : x)));
+
+  async function guardar() {
+    const r = filasIngresos(items.filter(x => x.incluir).map(x => ({ fecha: x.fecha, fuente: x.fuente, valor_cop: x.valor_cop, frente: x.frente })), frentes.map(f => f.slug));
+    if (r.error) return setError(r.error === 'frente' ? 'Elige el frente de cada ingreso marcado.' : r.error === 'vacio' ? 'No hay ingresos marcados.' : 'Revisa la fuente y el valor de cada ingreso.');
+    setOcupado(true); setError('');
+    const { error: e } = await createClient().from('ingresos').insert(r.filas);
+    setOcupado(false);
+    if (e) return setError('No pude guardar los ingresos. No se guardó ninguno; intenta de nuevo.');
+    onListo(r.filas.length === 1 ? 'Registré 1 ingreso.' : `Registré ${r.filas.length} ingresos.`);
+  }
+
+  return (
+    <Marco titulo="Ingresos que encontré: revisa y registra" error={error} acciones={<>
+      <button type="button" className={estilos.primario} disabled={ocupado} onClick={guardar}>Registrar marcados</button>
+      <button type="button" className={estilos.secundario} onClick={onDescartar}>Descartar</button>
+    </>}>
+      <ul className={estilos.tareas}>
+        {items.map(x => (
+          <li key={x.k} className={estilos.tarea}>
+            <label className={estilos.marca2}><input type="checkbox" checked={x.incluir} onChange={e => cambiar(x.k, { incluir: e.target.checked })} /><span>Registrar</span></label>
+            <input className={estilos.campoMini} type="text" maxLength={80} value={x.fuente} aria-label="Fuente del ingreso" onChange={e => cambiar(x.k, { fuente: e.target.value })} />
+            <div className={estilos.fila}>
+              <input className={estilos.campoMini} type="text" inputMode="numeric" value={x.valor_cop} aria-label="Valor en pesos" onChange={e => cambiar(x.k, { valor_cop: e.target.value })} />
+              <input className={estilos.campoMini} type="date" value={x.fecha} aria-label="Fecha" onChange={e => cambiar(x.k, { fecha: e.target.value })} />
+            </div>
+            <select className={estilos.campoMini} value={x.frente} aria-label="Frente" onChange={e => cambiar(x.k, { frente: e.target.value })}>
+              <option value="">Elige frente…</option>
+              {frentes.map(f => <option key={f.slug} value={f.slug}>{f.nombre}</option>)}
+            </select>
+          </li>
+        ))}
+      </ul>
+      {propuesta.descartados > 0 && <p className={estilos.aviso}>{propuesta.descartados} no se pudo{propuesta.descartados === 1 ? '' : 'ieron'} leer (faltaba la fuente o el valor).</p>}
+    </Marco>
+  );
+}
+
+// ---------------------------------------------------------------- Crear una meta con sus hitos
+export function TarjetaMeta({ propuesta, frentes, onListo, onDescartar }) {
+  const m = propuesta.meta;
+  const [f, setF] = useState({ titulo: m.titulo, descripcion: m.descripcion ?? '', frente: m.frente ?? '', fecha_meta: m.fecha_meta ?? '', hitos: m.hitos.join('\n') });
+  const [error, setError] = useState('');
+  const [ocupado, setOcupado] = useState(false);
+
+  async function guardar() {
+    const v = normalizarMeta({ ...f, hitos: f.hitos.split('\n') }, { frentesValidos: frentes.map(x => x.slug), hoy: hoyBogota() });
+    if (!v) return setError('Ponle un título a la meta (mínimo 3 letras).');
+    if (!v.frente) return setError('Elige el frente de la meta.');
+    setOcupado(true); setError('');
+    const supabase = createClient();
+    const { data, error: e } = await supabase.from('metas').insert({ titulo: v.titulo, descripcion: v.descripcion, frente: v.frente, fecha_meta: v.fecha_meta }).select('id').single();
+    if (e || !data) { setOcupado(false); return setError('No pude crear la meta. Intenta de nuevo.'); }
+    if (v.hitos.length) {
+      const { error: eh } = await supabase.from('hitos').insert(v.hitos.map(titulo => ({ meta_id: data.id, titulo })));
+      if (eh) { setOcupado(false); return onListo('Creé la meta, pero no pude guardar sus hitos: agrégalos desde Metas.'); }
+    }
+    setOcupado(false);
+    onListo(v.hitos.length ? `Creé la meta con ${v.hitos.length} ${v.hitos.length === 1 ? 'hito' : 'hitos'}.` : 'Creé la meta.');
+  }
+
+  return (
+    <Marco titulo="¿Creo esta meta?" error={error} acciones={<>
+      <button type="button" className={estilos.primario} disabled={ocupado} onClick={guardar}>Crear meta</button>
+      <button type="button" className={estilos.secundario} onClick={onDescartar}>Descartar</button>
+    </>}>
+      <div className={estilos.tarea}>
+        <input className={estilos.campoMini} type="text" maxLength={120} value={f.titulo} aria-label="Título de la meta" onChange={e => setF({ ...f, titulo: e.target.value })} />
+        <textarea className={estilos.campoMini} rows={2} maxLength={600} value={f.descripcion} placeholder="Detalle (opcional)" aria-label="Detalle" onChange={e => setF({ ...f, descripcion: e.target.value })} />
+        <div className={estilos.fila}>
+          <select className={estilos.campoMini} value={f.frente} aria-label="Frente" onChange={e => setF({ ...f, frente: e.target.value })}>
+            <option value="">Elige frente…</option>
+            {frentes.map(x => <option key={x.slug} value={x.slug}>{x.nombre}</option>)}
+          </select>
+          <input className={estilos.campoMini} type="date" value={f.fecha_meta} aria-label="Fecha de la meta" onChange={e => setF({ ...f, fecha_meta: e.target.value })} />
+        </div>
+        <textarea className={estilos.campoMini} rows={4} value={f.hitos} placeholder="Hitos, uno por línea (opcional)" aria-label="Hitos, uno por línea" onChange={e => setF({ ...f, hitos: e.target.value })} />
+      </div>
+    </Marco>
+  );
+}
+
+// ---------------------------------------------------------------- Hábito, medida, pago fijo, deuda o presupuesto
+const TITULO_REGISTRO = { habito: '¿Creo este hábito?', medida: '¿Anoto esta medida?', recurrente: '¿Creo este pago fijo?', deuda: '¿Registro esta deuda?', presupuesto: '¿Guardo este presupuesto?' };
+const BOTON_REGISTRO = { habito: 'Crear hábito', medida: 'Anotar medida', recurrente: 'Crear pago fijo', deuda: 'Registrar deuda', presupuesto: 'Guardar presupuesto' };
+const LISTO_REGISTRO = { habito: 'Creé el hábito.', medida: 'Anoté la medida.', recurrente: 'Creé el pago fijo.', deuda: 'Registré la deuda.', presupuesto: 'Guardé el presupuesto.' };
+
+export function TarjetaRegistro({ propuesta, frentes, onListo, onDescartar }) {
+  const r = propuesta.registro;
+  const [f, setF] = useState({ ...r, valor: String(r.valor ?? ''), saldo: String(r.saldo ?? ''), cuota: String(r.cuota ?? ''), unidad: r.unidad ?? '', frente: r.frente ?? '', fecha: r.fecha ?? '', veces_semana: String(r.veces_semana ?? ''), dia_mes: String(r.dia_mes ?? '') });
+  const [error, setError] = useState('');
+  const [ocupado, setOcupado] = useState(false);
+  const campo = (k, extra = {}) => ({ className: estilos.campoMini, value: f[k], onChange: e => setF({ ...f, [k]: e.target.value }), ...extra });
+
+  async function guardar() {
+    const v = normalizarRegistro({ ...f, clase: r.clase }, { frentesValidos: frentes.map(x => x.slug), hoy: hoyBogota() });
+    if (!v) return setError('Revisa los datos: el nombre y el valor son obligatorios' + (r.clase === 'presupuesto' ? ' y la categoría debe ser una de la lista.' : r.clase === 'recurrente' ? ', y el día debe estar entre 1 y 31.' : '.'));
+    if (v.clase === 'recurrente' && !v.frente) return setError('Elige el frente del pago.');
+    setOcupado(true); setError('');
+    const supabase = createClient();
+    let q;
+    if (v.clase === 'habito') q = supabase.from('habitos').insert({ nombre: v.nombre, tipo: v.modalidad, unidad: v.unidad, objetivo_dia: v.objetivo_dia, veces_semana: v.veces_semana });
+    else if (v.clase === 'medida') q = supabase.from('medidas').insert({ fecha: v.fecha, tipo: v.nombre, unidad: v.unidad, valor: v.valor });
+    else if (v.clase === 'recurrente') q = supabase.from('recurrentes').insert({ nombre: v.nombre, valor_cop: v.valor, dia_mes: v.dia_mes, categoria: v.categoria, frente: v.frente });
+    else if (v.clase === 'deuda') q = supabase.from('deudas').insert({ nombre: v.nombre, tipo: v.sentido, monto_total: v.valor, saldo: v.saldo, cuota_cop: v.cuota });
+    else {
+      const { data: { user } } = await supabase.auth.getUser();
+      q = supabase.from('presupuestos').upsert({ user_id: user?.id, categoria: v.nombre, monto_cop: v.valor }, { onConflict: 'user_id,categoria' });
+    }
+    const { error: e } = await q;
+    setOcupado(false);
+    if (e) return setError('No pude guardarlo. Intenta de nuevo.');
+    onListo(LISTO_REGISTRO[v.clase]);
+  }
+
+  return (
+    <Marco titulo={TITULO_REGISTRO[r.clase]} error={error} acciones={<>
+      <button type="button" className={estilos.primario} disabled={ocupado} onClick={guardar}>{BOTON_REGISTRO[r.clase]}</button>
+      <button type="button" className={estilos.secundario} onClick={onDescartar}>Descartar</button>
+    </>}>
+      <div className={estilos.tarea}>
+        {r.clase === 'presupuesto'
+          ? <select {...campo('nombre', { 'aria-label': 'Categoría' })}>{CATEGORIAS.map(c => <option key={c}>{c}</option>)}</select>
+          : <input type="text" maxLength={80} {...campo('nombre', { 'aria-label': r.clase === 'medida' ? 'Qué se mide' : 'Nombre' })} />}
+        {r.clase === 'habito' && (
+          <div className={estilos.fila}>
+            <select {...campo('modalidad', { 'aria-label': 'Tipo de hábito' })}><option value="check">Sí o no</option><option value="cantidad">Cantidad</option></select>
+            {f.modalidad === 'cantidad' && <input type="text" inputMode="decimal" {...campo('valor', { 'aria-label': 'Objetivo por día', placeholder: 'Objetivo por día' })} />}
+            {f.modalidad === 'cantidad' && <input type="text" maxLength={20} {...campo('unidad', { 'aria-label': 'Unidad', placeholder: 'Unidad' })} />}
+            <input type="text" inputMode="numeric" {...campo('veces_semana', { 'aria-label': 'Veces por semana', placeholder: 'Veces por semana' })} />
+          </div>
+        )}
+        {r.clase === 'medida' && (
+          <div className={estilos.fila}>
+            <input type="text" inputMode="decimal" {...campo('valor', { 'aria-label': 'Valor' })} />
+            <input type="text" maxLength={20} {...campo('unidad', { 'aria-label': 'Unidad', placeholder: 'Unidad' })} />
+            <input type="date" {...campo('fecha', { 'aria-label': 'Fecha' })} />
+          </div>
+        )}
+        {r.clase === 'recurrente' && (<>
+          <div className={estilos.fila}>
+            <input type="text" inputMode="numeric" {...campo('valor', { 'aria-label': 'Valor mensual en pesos' })} />
+            <input type="text" inputMode="numeric" {...campo('dia_mes', { 'aria-label': 'Día del mes', placeholder: 'Día del mes' })} />
+          </div>
+          <div className={estilos.fila}>
+            <select {...campo('categoria', { 'aria-label': 'Categoría' })}>{CATEGORIAS.map(c => <option key={c}>{c}</option>)}</select>
+            <select {...campo('frente', { 'aria-label': 'Frente' })}><option value="">Elige frente…</option>{frentes.map(x => <option key={x.slug} value={x.slug}>{x.nombre}</option>)}</select>
+          </div>
+        </>)}
+        {r.clase === 'deuda' && (<>
+          <select {...campo('sentido', { 'aria-label': 'Sentido de la deuda' })}><option value="debo">Yo debo</option><option value="me_deben">Me deben</option></select>
+          <div className={estilos.fila}>
+            <input type="text" inputMode="numeric" {...campo('valor', { 'aria-label': 'Monto total en pesos', placeholder: 'Total' })} />
+            <input type="text" inputMode="numeric" {...campo('saldo', { 'aria-label': 'Saldo pendiente en pesos', placeholder: 'Saldo' })} />
+            <input type="text" inputMode="numeric" {...campo('cuota', { 'aria-label': 'Cuota mensual en pesos', placeholder: 'Cuota' })} />
+          </div>
+        </>)}
+        {r.clase === 'presupuesto' && <input type="text" inputMode="numeric" {...campo('valor', { 'aria-label': 'Monto mensual en pesos' })} />}
       </div>
     </Marco>
   );
