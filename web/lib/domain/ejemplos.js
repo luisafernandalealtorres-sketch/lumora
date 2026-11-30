@@ -29,6 +29,12 @@ export const EJEMPLOS = {
     mejora_manana: 'Bloquear una hora por la mañana para el demo.',
   },
   gasto: { lugar: 'Almuerzo', categoria: 'Comida', valor: '25000' },
+  presupuesto: { categoria: 'Comida', monto: '600000' },
+  ingreso: { fuente: 'Pago de un cliente', valor: '1500000' },
+  deuda: { nombre: 'Tarjeta de crédito', tipo: 'debo', total: '2000000', saldo: '1200000', cuota: '150000' },
+  medida: { tipo: 'Peso', unidad: 'kg', valor: '62.5' },
+  objetivo: { titulo: 'Llegar a 62 kg', tipo: 'Peso', meta: '62' },
+  habitoSalud: { nombre: 'Tomar agua', tipo: 'cantidad', unidad: 'vasos', objetivo: '8', veces: '7' },
   recurrente: { nombre: 'Internet del hogar', valor: '90000', dia: '5', categoria: 'Servicios' },
 };
 

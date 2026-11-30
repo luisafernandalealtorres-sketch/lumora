@@ -21,7 +21,7 @@ test('los ejemplos cumplen lo que exigen los formularios (largos, categorías, t
 
 test('los ejemplos son genéricos: sin correos, teléfonos, enlaces ni nombres de personas', () => {
   const texto = JSON.stringify(EJEMPLOS);
-  assert.ok(!/@|https?:|www\.|\d{7,}/i.test(texto.replace(/"(valor)":"\d+"/g, '')), 'sin correos, enlaces ni teléfonos');
+  assert.ok(!/@|https?:|www\.|\d{7,}/i.test(texto.replace(/"(valor|monto|total|saldo|cuota)":"\d+"/g, '')), 'sin correos, enlaces ni teléfonos');
   assert.ok(!/(luisa|camila|paul|wilson|tanku|ticketcode|greencode|abuela)/i.test(texto), 'sin nombres propios ni de proyectos');
 });
 

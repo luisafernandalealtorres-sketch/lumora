@@ -263,7 +263,12 @@ export default function FinanzasPanel({ userId, frentes, gastos: g0, ingresos: i
                     );
                   })}
                 </div>
-              ) : <EmptyState compacto icono="target" titulo="Sin presupuesto" descripcion="Define cuánto quieres gastar al mes por categoría." />}
+              ) : (
+                <>
+                  <EmptyState compacto icono="target" titulo="Sin presupuesto" descripcion="Define cuánto quieres gastar al mes por categoría." />
+                  <EjemploVacio titulo={`${EJEMPLOS.presupuesto.categoria} · $ 600.000 al mes`} lineas={['Te avisa cuando vas por la mitad o te pasas']} onUsar={() => { setFp({ ...fp, ...EJEMPLOS.presupuesto }); setTimeout(() => document.getElementById('p-monto')?.focus(), 0); }} />
+                </>
+              )}
               <form className={estilos.form} onSubmit={guardarPresupuesto}>
                 <div className={estilos.insertar}>
                   <label className={estilos.campo}>Categoría
@@ -377,7 +382,12 @@ export default function FinanzasPanel({ userId, frentes, gastos: g0, ingresos: i
                   </div>
                 </li>
               ))}</ul>
-            ) : <EmptyState compacto icono="chart" titulo="Sin ingresos" descripcion="Sin ingresos registrados este mes." />}
+            ) : (
+              <>
+                <EmptyState compacto icono="chart" titulo="Sin ingresos" descripcion="Sin ingresos registrados este mes." />
+                <EjemploVacio titulo={EJEMPLOS.ingreso.fuente} lineas={['$ 1.500.000, de hoy']} onUsar={() => { setFi({ ...fi, ...EJEMPLOS.ingreso }); setTimeout(() => document.getElementById('i-fuente')?.focus(), 0); }} />
+              </>
+            )}
           </Card>
           <Card as="section" id="fin-nuevo-ingreso" titulo="Nuevo ingreso" icono="plus" className={estilos.bloque}>
             <form className={`${estilos.form} ${estilos.formLimpio}`} onSubmit={nuevoIngreso}>
@@ -469,7 +479,12 @@ export default function FinanzasPanel({ userId, frentes, gastos: g0, ingresos: i
                   );
                 })}
               </div>
-            ) : <EmptyState compacto icono="wallet" titulo="Sin deudas" descripcion="Sin deudas registradas." />}
+            ) : (
+              <>
+                <EmptyState compacto icono="wallet" titulo="Sin deudas" descripcion="Sin deudas registradas." />
+                <EjemploVacio titulo={EJEMPLOS.deuda.nombre} lineas={['Yo debo · total $ 2.000.000 · saldo $ 1.200.000 · cuota $ 150.000']} onUsar={() => { setFd({ ...fd, ...EJEMPLOS.deuda }); setTimeout(() => document.getElementById('d-nombre')?.focus(), 0); }} />
+              </>
+            )}
             <form className={estilos.form} onSubmit={nuevaDeuda}>
               <div className={estilos.dos}>
                 <label className={estilos.campo}>Nombre<input id="d-nombre" value={fd.nombre} onChange={e => setFd({ ...fd, nombre: e.target.value })} placeholder="Préstamo, tarjeta…" /></label>

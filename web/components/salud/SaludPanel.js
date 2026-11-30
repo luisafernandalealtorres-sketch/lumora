@@ -6,6 +6,8 @@ import Card from '@/components/ui/Card';
 import Chip from '@/components/ui/Chip';
 import Ring from '@/components/ui/Ring';
 import EmptyState from '@/components/ui/EmptyState';
+import EjemploVacio from '@/components/ui/EjemploVacio';
+import { EJEMPLOS } from '@/lib/domain/ejemplos';
 import Icon from '@/components/ui/Icon';
 import { hoyBogota, racha, fechaCorta } from '@/lib/format';
 import estilos from './Salud.module.css';
@@ -275,6 +277,7 @@ export default function SaludPanel({ userId, habitos: h0, registros: r0, medidas
               <EmptyState icono="heart" titulo="Sin hábitos aún" descripcion="Crea tu primer hábito: tomar agua, caminar, dormir temprano…">
                 <button type="button" className={`${estilos.boton} ${estilos.primario}`} onClick={() => cambiarVista('habito')}>Crear hábito</button>
               </EmptyState>
+              <EjemploVacio titulo={EJEMPLOS.habitoSalud.nombre} lineas={['Cantidad · 8 vasos al día · 7 veces por semana']} onUsar={() => { setFh({ ...fh, ...EJEMPLOS.habitoSalud }); cambiarVista('habito'); setTimeout(() => document.getElementById('h-nombre')?.focus(), 0); }} />
             </Card>
           )}
         </div>
@@ -311,6 +314,11 @@ export default function SaludPanel({ userId, habitos: h0, registros: r0, medidas
                     </li>
                   ))}
                 </ul>
+              </Card>
+            )}
+            {recientes.length === 0 && (
+              <Card className={estilos.bloque}>
+                <EjemploVacio titulo={`${EJEMPLOS.medida.tipo}: ${EJEMPLOS.medida.valor} ${EJEMPLOS.medida.unidad}`} lineas={['De hoy']} onUsar={() => { setFm({ ...fm, ...EJEMPLOS.medida }); setTimeout(() => document.getElementById('m-valor')?.focus(), 0); }} />
               </Card>
             )}
           </div>
@@ -368,6 +376,7 @@ export default function SaludPanel({ userId, habitos: h0, registros: r0, medidas
             ) : (
               <Card className={estilos.bloque}>
                 <EmptyState icono="target" titulo="Aún no hay objetivos" descripcion="Define un objetivo, por ejemplo bajar de peso o reducir cintura." />
+                <EjemploVacio titulo={EJEMPLOS.objetivo.titulo} lineas={['Medida: Peso · meta 62']} onUsar={() => { setFo({ ...fo, ...EJEMPLOS.objetivo }); setTimeout(() => document.getElementById('o-titulo')?.focus(), 0); }} />
               </Card>
             )}
           </div>

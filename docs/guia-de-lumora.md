@@ -27,7 +27,7 @@ Leyenda: ✅ listo y probado · 🟡 existe, pero no lo volví a revisar en las 
 | **Mapa de frentes** 🟡 | Cuánto movimiento tuvo cada frente esta semana. | TANKU: 3 pendientes hechos, 1 vencido. |
 | **Fuentes** ✅ | Dice la verdad de dónde viene cada dato. | «Agenda: con datos · Correos: con datos». |
 
-**Tarjetas de ejemplo ✅:** en las pantallas vacías (Home, Cerebro, Biblioteca, Metas, Hábitos, Jornada y Finanzas) aparece una tarjeta gris marcada «Ejemplo · No son tus datos». **«Usar este ejemplo»** lo copia al formulario para que lo cambies por lo tuyo; no guarda nada por sí sola ni cuenta en tus cifras.
+**Tarjetas de ejemplo ✅:** en las pantallas vacías (Home, Cerebro, Biblioteca, Metas, Hábitos, Jornada, Finanzas —gasto, ingreso, presupuesto, pago fijo y deuda— y Salud —hábito, medida y objetivo—) aparece una tarjeta gris marcada «Ejemplo · No son tus datos». **«Usar este ejemplo»** lo copia al formulario para que lo cambies por lo tuyo; no guarda nada por sí sola ni cuenta en tus cifras.
 
 ## 2. Lu — la asistente (botón brillante abajo a la derecha)
 
