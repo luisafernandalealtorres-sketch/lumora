@@ -27,8 +27,9 @@ export function puedeEnviar(id) {
 
 /** Lo que todavía NO hace (se marca como pendiente en la interfaz). */
 export const FUTURO_ASISTENTE = [
-  'Crear o cambiar pendientes, gastos y eventos con tu aprobación',
-  'Leer y redactar correos',
+  'Redactar borradores de correo y responder',
+  'Mover o borrar eventos',
+  'Leer PDF y Word adjuntos',
 ];
 
 /** Mensajes para cada código de error del servidor (nunca se muestra el texto original). */
@@ -41,6 +42,7 @@ export const MENSAJES_ERROR = {
   credenciales: 'La clave de la IA no fue aceptada. Hay que revisarla en el servidor.',
   limite: 'La IA está recibiendo muchas peticiones. Intenta en un minuto.',
   solicitud: 'No pude procesar ese mensaje. Intenta con otro.',
+  documento: 'No pude usar ese archivo. Usa un PDF de hasta unos 2 MB o un Word (.docx) con texto.',
   imagen: 'No pude usar esa foto. Prueba con otra (JPG, PNG o WEBP) o hazle zoom al recibo.',
   servicio: 'El servicio de la IA tuvo un problema. Intenta de nuevo.',
   conexion: 'Se cortó la conexión. Intenta de nuevo.',

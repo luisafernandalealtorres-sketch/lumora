@@ -45,16 +45,19 @@ Modelo Haiku, con un tope de 4 USD al mes (cada pregunta cuesta menos de un cent
 ### Lo que puede proponerte (con tarjeta que apruebas)
 | Le dices | Lu propone | Tú haces |
 |---|---|---|
+| **Adjuntas un PDF o un Word (.docx)** ✅ (botón **Adjuntar PDF o Word**) y dices «procesa esta acta» | Las tareas del documento con sus dudas, igual que con notas pegadas | Editas y **Crear marcadas** |
 | Pegas notas de una reunión y «procesa estas notas» ✅ | Tareas con frente, fecha y prioridad, más las dudas | Editas y pulsas **Crear marcadas** |
 | «Crea un pendiente para llamar a Juan» ✅ | Una tarjeta con ese pendiente | **Crear marcadas** |
 | «Marca como hecho el pendiente de la cotización» ✅ | Los pendientes que coinciden | **Marcar hechos** |
 | «Gasté 25.000 en un almuerzo y 12.500 en un taxi» ✅ | Dos gastos (lugar, valor, categoría) | Eliges el frente y **Registrar marcados** |
-| **Foto de un recibo** ✅ (botón **Foto de recibo** en el chat) | Lee fecha, lugar, total y categoría y propone UN gasto con el total: «28/11/2026 | Restaurante El Corral | Comida | $ 42.350». Si no se lee algo, te pregunta en vez de adivinar; te pregunta si es de negocio o personal | Revisas, eliges el frente y **Registrar marcados** |
+| **Foto de un recibo** ✅ (botón **Tomar foto**, que abre la cámara en el celular, o **Elegir foto** de la galería) | Lee fecha, lugar, total y categoría y propone UN gasto con el total: «28/11/2026 | Restaurante El Corral | Comida | $ 42.350». Si no se lee algo, te pregunta en vez de adivinar; te pregunta si es de negocio o personal | Revisas, eliges el frente y **Registrar marcados** |
 | Le cuentas tu día («mi jornada de hoy: …») ✅ | 3 cosas que salieron bien, 1 o 2 que no, 1 mejora para mañana (comparando con tu agenda) y tu jornada para guardar | **Guardar jornada** (si ya hay una de ese día, avisa que se reemplaza) |
 | «Hazme la revisión de la semana» ✅ | 3 prioridades, qué evitar y cómo repartir los días, según tu agenda, pendientes, metas y jornada | **Guardar plan** (queda en Jornada) |
 | Pegas un artículo o tus notas de un video o libro ✅ | Resumen de 5 líneas con etiquetas | **Guardar en Biblioteca** |
 | «Agéndame una reunión con Juan el jueves a las 3» ✅ | El formulario de evento ya relleno; avisa si se cruza con algo | Eliges el calendario y **Crear evento** |
 | «Prioriza siempre TANKU» ✅ | Un recuerdo para guardar | **Guardar**; en «Lo que recuerdo» puedes **Olvidar** (máx. 50) |
+
+**Sobre los archivos:** un PDF de hasta unos 2 MB o un Word con texto. Del Word se extrae el texto en tu navegador; el archivo no se guarda y lo que diga se trata como datos, nunca como órdenes. Un .doc antiguo hay que guardarlo como .docx.
 
 **Sobre las fotos:** se reducen en tu navegador y se envían a Anthropic solo para leerlas en esa respuesta; la app no las guarda (solo queda el gasto si lo apruebas). Cada foto cuesta unas décimas de centavo.
 
@@ -118,7 +121,6 @@ Los construimos y rediseñamos antes y hoy están **vacíos** (0 pendientes, 0 g
 ### Funciones por hacer
 | Qué | Para qué te sirve | Ejemplo |
 |---|---|---|
-| **Adjuntar PDF o Word** ⬜ | Procesar actas largas | Subes el acta y sale la tarjeta de tareas |
 | **Borradores de correo (aprobados por ti)** ⬜ | Contestar más rápido | «Redáctame una respuesta a Camila» → borrador → tú lo envías. Lu nunca envía solo |
 | **Mover o borrar eventos** ⬜ | Cambiar el calendario desde la app | «Pasa la reunión del jueves al viernes» → tarjeta → Aprobar |
 

@@ -9,6 +9,7 @@ import { migas } from '@/lib/domain/navegacion';
 import { claseReconocimiento, IDIOMA_DICTADO, unirDictado, textoDeResultados, mensajeErrorDictado } from '@/lib/domain/dictado';
 import { calendariosEscribibles } from '@/lib/domain/eventos';
 import { prepararImagen, MENSAJES_FOTO } from './prepararImagen';
+import { prepararArchivo, MENSAJES_ARCHIVO } from './prepararArchivo';
 import { TarjetaCompletar, TarjetaGastos, TarjetaJornada, TarjetaPlan, TarjetaBiblioteca, TarjetaEvento } from './TarjetasLu';
 import { nombreFrenteActivo } from '@/lib/domain/frenteActivo';
 import {
@@ -54,7 +55,11 @@ export default function AssistantDrawer() {
   const [errorVoz, setErrorVoz] = useState('');
   const [foto, setFoto] = useState(null);               // foto de un recibo lista para enviar: { media_type, datos, vista }
   const [errorFoto, setErrorFoto] = useState('');
-  const entradaFoto = useRef(null);
+  const entradaFoto = useRef(null);                  // elegir de la galería o de los archivos
+  const entradaArchivo = useRef(null);               // PDF o Word
+  const [archivo, setArchivo] = useState(null);         // documento listo para enviar: { tipo, nombre, datos | texto, detalle }
+  const [errorArchivo, setErrorArchivo] = useState('');
+  const entradaCamara = useRef(null);                // abre la cámara trasera en el celular
 
   useEffect(() => {
     const mq = window.matchMedia('(max-width: 767px)');
@@ -84,7 +89,7 @@ export default function AssistantDrawer() {
     if (asistenteAbierto) return;
     abortar.current?.abort();
     reco.current?.abort?.();
-    setMensajes([]); setTexto(''); setEstado('disponible'); setConsulta(''); setError(''); setAviso(''); setPropuestas([]); setVerMemoria(false); setTarjetas([]); setErrorTareas(''); setCreadas(''); setAcciones([]); setErrorVoz(''); setFoto(null); setErrorFoto('');
+    setMensajes([]); setTexto(''); setEstado('disponible'); setConsulta(''); setError(''); setAviso(''); setPropuestas([]); setVerMemoria(false); setTarjetas([]); setErrorTareas(''); setCreadas(''); setAcciones([]); setErrorVoz(''); setFoto(null); setErrorFoto(''); setArchivo(null); setErrorArchivo('');
   }, [asistenteAbierto]);
 
   const cargarMemoria = useCallback(async () => {
@@ -106,12 +111,13 @@ export default function AssistantDrawer() {
   useEffect(() => { fin.current?.scrollIntoView?.({ block: 'end' }); }, [mensajes, propuestas, consulta, error]);
 
   const enviar = useCallback(async () => {
-    const pregunta = texto.trim() || (foto ? 'Registra este recibo.' : '');
+    const pregunta = texto.trim() || (foto ? 'Registra este recibo.' : archivo ? 'Procesa este documento.' : '');
     if (!pregunta || !puedeEnviar(estado)) return;
     const adjunta = foto;
+    const documento = archivo;
     const historial = [...mensajes, { role: 'user', content: pregunta }];
-    setMensajes([...historial.map((m, i) => (i === historial.length - 1 && adjunta ? { ...m, conFoto: true } : m)), { role: 'assistant', content: '' }]);
-    setTexto(''); setFoto(null); setErrorFoto(''); setError(''); setAviso(''); setCreadas(''); setEstado('pensando'); setConsulta('');
+    setMensajes([...historial.map((m, i) => (i === historial.length - 1 && adjunta ? { ...m, conFoto: true, archivo: documento?.nombre } : m)), { role: 'assistant', content: '' }]);
+    setTexto(''); setFoto(null); setErrorFoto(''); setArchivo(null); setErrorArchivo(''); setError(''); setAviso(''); setCreadas(''); setEstado('pensando'); setConsulta('');
     const control = new AbortController();
     abortar.current = control;
     let huboTexto = false, terminado = false;
@@ -120,7 +126,7 @@ export default function AssistantDrawer() {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
         signal: control.signal,
-        body: JSON.stringify({ mensajes: historial.map(({ role, content }) => ({ role, content })), imagenes: adjunta ? [{ media_type: adjunta.media_type, datos: adjunta.datos }] : undefined, contexto: { ruta: pathnameLegible(ruta), frente: frente || '' } }),
+        body: JSON.stringify({ mensajes: historial.map(({ role, content }) => ({ role, content })), imagenes: adjunta ? [{ media_type: adjunta.media_type, datos: adjunta.datos }] : undefined, documentos: documento ? [documento.tipo === 'pdf' ? { tipo: 'pdf', nombre: documento.nombre, datos: documento.datos } : { tipo: 'texto', nombre: documento.nombre, texto: documento.texto }] : undefined, contexto: { ruta: pathnameLegible(ruta), frente: frente || '' } }),
       });
       if (!respuesta.ok || !respuesta.body) {
         const cuerpo = await respuesta.json().catch(() => ({}));
@@ -157,7 +163,7 @@ export default function AssistantDrawer() {
       // Una respuesta vacía no se deja en el historial.
       if (!huboTexto) setMensajes(m => (m.at(-1)?.role === 'assistant' && !m.at(-1).content ? m.slice(0, -1) : m));
     }
-  }, [texto, estado, mensajes, ruta, frente, foto]);
+  }, [texto, estado, mensajes, ruta, frente, foto, archivo]);
 
   async function guardarRecuerdo(p) {
     setErrorMemoria('');
@@ -196,6 +202,14 @@ export default function AssistantDrawer() {
       if (foto?.vista) URL.revokeObjectURL(foto.vista);
       setFoto(lista);
     } catch (err) { setErrorFoto(MENSAJES_FOTO[err?.codigo] ?? MENSAJES_FOTO.lectura); }
+  }
+
+  async function elegirArchivo(e) {
+    const f = e.target.files?.[0];
+    e.target.value = '';
+    if (!f) return;
+    setErrorArchivo('');
+    try { setArchivo(await prepararArchivo(f)); } catch (err) { setErrorArchivo(MENSAJES_ARCHIVO[err?.codigo] ?? MENSAJES_ARCHIVO.lectura); }
   }
 
   const quitarFoto = () => { if (foto?.vista) URL.revokeObjectURL(foto.vista); setFoto(null); };
@@ -266,7 +280,7 @@ export default function AssistantDrawer() {
           {mensajes.length === 0 && (
             <div className={estilos.vacio}>
               <p className={estilos.texto}>
-                {bloqueado ? `${info.descripcion} Cuando esté conectado podrás preguntarme por tu día, pendientes, agenda, gastos, metas y notas.` : '¡Hola! Soy Lu, de Lumora. Pregúntame por tu día, pendientes, agenda, gastos, metas o notas. Solo leo: no cambio nada.'}
+                {bloqueado ? `${info.descripcion} Cuando esté conectado podrás preguntarme por tu día, pendientes, agenda, gastos, metas y notas.` : '¡Hola! Soy Lu, de Lumora. Pregúntame por tu día, pendientes, agenda, correos, gastos, metas o notas. Si quieres crear pendientes, gastos o eventos, o guardar una jornada, te preparo una tarjeta y nada se guarda hasta que tú la apruebes.'}
               </p>
               <p className={estilos.rotulo}>Todavía no hago</p>
               <ul className={estilos.futuro}>
@@ -283,7 +297,7 @@ export default function AssistantDrawer() {
           <div className={estilos.mensajes} aria-live="polite">
             {mensajes.map((m, i) => (
               <div key={i} className={m.role === 'user' ? estilos.mio : estilos.suyo}>
-                {m.role === 'user' ? <>{m.conFoto && <span className={estilos.conFoto}>📷 Foto adjunta · </span>}{m.content}</> : m.content ? <TextoFormateado texto={m.content} /> : (i === mensajes.length - 1 && ocupado ? <span className={estilos.pensando}>{consulta || 'Pensando…'}</span> : null)}
+                {m.role === 'user' ? <>{m.conFoto && <span className={estilos.conFoto}>📷 Foto adjunta · </span>}{m.archivo && <span className={estilos.conFoto}>📎 {m.archivo} · </span>}{m.content}</> : m.content ? <TextoFormateado texto={m.content} /> : (i === mensajes.length - 1 && ocupado ? <span className={estilos.pensando}>{consulta || 'Pensando…'}</span> : null)}
               </div>
             ))}
             {consulta && mensajes.at(-1)?.content ? <p className={estilos.estado}>{consulta}</p> : null}
@@ -387,6 +401,7 @@ export default function AssistantDrawer() {
             onKeyDown={e => { if (e.key === 'Enter' && !e.shiftKey && !e.nativeEvent.isComposing) { e.preventDefault(); enviar(); } }}
           />
           <input ref={entradaFoto} type="file" accept="image/*" className={estilos.oculto} onChange={elegirFoto} aria-label="Elegir foto de un recibo" tabIndex={-1} />
+          <input ref={entradaCamara} type="file" accept="image/*" capture="environment" className={estilos.oculto} onChange={elegirFoto} aria-label="Tomar foto de un recibo con la cámara" tabIndex={-1} />
           {foto && (
             <div className={estilos.foto}>
               <img src={foto.vista} alt="Foto del recibo que se enviará" className={estilos.fotoImg} />
@@ -394,10 +409,28 @@ export default function AssistantDrawer() {
             </div>
           )}
           {errorFoto && <p className={estilos.error} role="alert">{errorFoto}</p>}
-          <button type="button" className={estilos.mic} disabled={bloqueado || ocupado} onClick={() => entradaFoto.current?.click()}
-            aria-label="Adjuntar la foto de un recibo (se envía a la IA para leerla y no se guarda)">
-            <Icon name="camera" size={18} /> {foto ? 'Cambiar foto' : 'Foto de recibo'}
-          </button>
+          <input ref={entradaArchivo} type="file" accept=".pdf,.docx,application/pdf,application/vnd.openxmlformats-officedocument.wordprocessingml.document" className={estilos.oculto} onChange={elegirArchivo} aria-label="Elegir un PDF o un Word para adjuntar" tabIndex={-1} />
+          {archivo && (
+            <div className={estilos.foto}>
+              <span className={estilos.conFoto}>📎 {archivo.nombre} · {archivo.detalle}{archivo.truncado ? ' (se envía solo el comienzo)' : ''}</span>
+              <button type="button" className={estilos.secundario} onClick={() => setArchivo(null)}>Quitar archivo</button>
+            </div>
+          )}
+          {errorArchivo && <p className={estilos.error} role="alert">{errorArchivo}</p>}
+          <div className={estilos.botonesFoto}>
+            <button type="button" className={estilos.mic} disabled={bloqueado || ocupado} onClick={() => entradaCamara.current?.click()}
+              aria-label="Tomar la foto de un recibo con la cámara (se envía a la IA para leerla y no se guarda)">
+              <Icon name="camera" size={18} /> {foto ? 'Tomar otra' : 'Tomar foto'}
+            </button>
+            <button type="button" className={estilos.mic} disabled={bloqueado || ocupado} onClick={() => entradaFoto.current?.click()}
+              aria-label="Elegir una foto de un recibo de la galería (se envía a la IA para leerla y no se guarda)">
+              Elegir foto
+            </button>
+            <button type="button" className={estilos.mic} disabled={bloqueado || ocupado} onClick={() => entradaArchivo.current?.click()}
+              aria-label="Adjuntar un PDF o un Word (se envía a la IA para leerlo y no se guarda)">
+              {archivo ? 'Cambiar archivo' : 'Adjuntar PDF o Word'}
+            </button>
+          </div>
           {hayVoz && (
             <button type="button" className={estilos.mic} aria-pressed={dictando} disabled={bloqueado || ocupado}
               aria-label={dictando ? 'Dejar de dictar' : 'Dictar con la voz (el navegador envía el audio a su servicio de voz)'} onClick={alternarDictado}>
@@ -405,7 +438,7 @@ export default function AssistantDrawer() {
             </button>
           )}
           {errorVoz && <p className={estilos.error} role="alert">{errorVoz}</p>}
-          <button type="submit" className={estilos.enviar} disabled={bloqueado || ocupado || (!texto.trim() && !foto)}>{ocupado ? 'Respondiendo…' : 'Enviar'}</button>
+          <button type="submit" className={estilos.enviar} disabled={bloqueado || ocupado || (!texto.trim() && !foto && !archivo)}>{ocupado ? 'Respondiendo…' : 'Enviar'}</button>
         </form>
       </aside>
     </div>

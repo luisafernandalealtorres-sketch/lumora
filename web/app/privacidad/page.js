@@ -50,7 +50,7 @@ export default function Privacidad() {
         asunto y fragmento. Anthropic los procesa para generar la respuesta; según las condiciones de su API, no los usa para entrenar sus modelos.
         Hay temas que se dejan fuera del asistente a propósito y nunca se envían. El asistente solo lee y propone: cualquier cambio (crear o marcar como
         hechos los pendientes, registrar gastos, agendar un evento, guardar la jornada, el plan de la semana, algo en la Biblioteca o un recuerdo) lo revisa y aprueba la persona
-        antes de hacerse. La conversación no se guarda. Si la persona adjunta la foto de un recibo, la foto se reduce en el navegador y se envía a Anthropic únicamente para leerla en esa respuesta; la aplicación no la guarda: solo queda, si la persona lo aprueba, el gasto leído (fecha, lugar, categoría y valor). Si la persona usa el dictado por voz, el audio lo procesa el servicio de reconocimiento de voz del propio
+        antes de hacerse. La conversación no se guarda. Si la persona adjunta la foto de un recibo, la foto se reduce en el navegador y se envía a Anthropic únicamente para leerla en esa respuesta; la aplicación no la guarda: solo queda, si la persona lo aprueba, el gasto leído (fecha, lugar, categoría y valor). Lo mismo vale para un PDF o un Word que la persona adjunte (de un Word se extrae el texto en el navegador): se envía a Anthropic solo para esa respuesta y no se guarda. Si la persona usa el dictado por voz, el audio lo procesa el servicio de reconocimiento de voz del propio
         navegador (en Chrome, el de Google); la aplicación no recibe ni guarda el audio, solo el texto que el navegador devuelve.
       </p>
 

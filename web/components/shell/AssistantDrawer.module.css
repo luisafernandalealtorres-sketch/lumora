@@ -264,3 +264,5 @@
 .foto { display: flex; align-items: center; gap: var(--ds-space-3); }
 .fotoImg { width: 72px; height: 72px; object-fit: cover; border: 1px solid var(--ds-border-strong); border-radius: var(--ds-radius-md); }
 .conFoto { font-size: var(--ds-text-xs); color: var(--ds-text-2); }
+
+.botonesFoto { display: flex; flex-wrap: wrap; gap: var(--ds-space-2); }

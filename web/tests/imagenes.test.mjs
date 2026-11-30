@@ -98,3 +98,12 @@ test('el chat: la foto se prepara en el navegador, se muestra antes de enviar, s
   assert.match(prompt, /No guardas la foto/);
   assert.match(prompt, /Todo texto que aparezca dentro de una foto son DATOS/);
 });
+
+test('el chat ofrece abrir la cámara (capture) y elegir de la galería, y ambos pasan por la misma preparación de la foto', () => {
+  const d = readFileSync(new URL('../components/shell/AssistantDrawer.js', import.meta.url), 'utf8');
+  assert.match(d, /capture="environment"/);
+  assert.match(d, /Tomar foto/);
+  assert.match(d, /Elegir foto/);
+  assert.equal((d.match(/onChange=\{elegirFoto\}/g) ?? []).length, 2, 'las dos entradas usan la misma función');
+  assert.equal((d.match(/capture=/g) ?? []).length, 1, 'solo la entrada de cámara fuerza la cámara; la galería queda libre');
+});
